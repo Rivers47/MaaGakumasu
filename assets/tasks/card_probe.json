@@ -1,0 +1,18 @@
+{
+  "task": [
+    {
+      "name": "卡牌识别测试",
+      "entry": "CardProbe",
+      "doc": "$卡牌识别测试说明",
+      "label": "$卡牌识别测试",
+      "default_check": false
+    },
+    {
+      "name": "卡牌识别测试（单次）",
+      "entry": "CardProbeOnce",
+      "doc": "$卡牌识别测试单次说明",
+      "label": "$卡牌识别测试单次",
+      "default_check": false
+    }
+  ]
+}

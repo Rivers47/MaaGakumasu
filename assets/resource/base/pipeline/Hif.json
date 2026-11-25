@@ -1,0 +1,149 @@
+{
+  "ProduceHifDayFlag": {
+    "enabled": false,
+    "recognition": {
+      "type": "Custom",
+      "param": {
+        "custom_recognition": "ProduceHifDayFlag"
+      }
+    },
+    "action": {
+      "type": "Custom",
+      "param": {
+        "custom_action": "ProduceHifDayAct"
+      }
+    },
+    "pre_delay": 100,
+    "post_delay": 500,
+    "next": [
+      "ProduceEntry"
+    ]
+  },
+  "ProduceHifExamFlag": {
+    "enabled": false,
+    "recognition": {
+      "type": "Custom",
+      "param": {
+        "custom_recognition": "ProduceHifExamFlag"
+      }
+    },
+    "action": {
+      "type": "StopTask",
+      "param": {}
+    },
+    "pre_delay": 100,
+    "next": [
+      "ProduceEntry"
+    ]
+  },
+  "HifSpBadge": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "template": [
+          "produce/HIF/sp_badge.png"
+        ],
+        "threshold": 0.75
+      }
+    },
+    "action": {
+      "type": "DoNothing",
+      "param": {}
+    }
+  },
+  "HifExamTemplate": {
+    "recognition": {
+      "type": "TemplateMatch",
+      "param": {
+        "template": [
+          "produce/HIF/exam_flag.png"
+        ],
+        "threshold": 0.8
+      }
+    },
+    "action": {
+      "type": "DoNothing",
+      "param": {}
+    }
+  },
+  "ProduceHifPickCardFlag": {
+    "enabled": false,
+    "recognition": {
+      "type": "Custom",
+      "param": {
+        "custom_recognition": "ProduceHifPickCardFlag"
+      }
+    },
+    "action": {
+      "type": "Custom",
+      "param": {
+        "custom_action": "ProduceHifPickCardAct"
+      }
+    },
+    "pre_delay": 100,
+    "post_delay": 500,
+    "next": [
+      "ProduceEntry"
+    ]
+  },
+  "ProduceHifCustomizeFlag": {
+    "enabled": false,
+    "recognition": {
+      "type": "Custom",
+      "param": {
+        "custom_recognition": "ProduceHifCustomizeFlag"
+      }
+    },
+    "action": {
+      "type": "Custom",
+      "param": {
+        "custom_action": "ProduceHifCustomizeAct"
+      }
+    },
+    "pre_delay": 100,
+    "post_delay": 400,
+    "next": [
+      "ProduceEntry"
+    ]
+  },
+  "ProduceHifOptionFlag": {
+    "enabled": false,
+    "recognition": {
+      "type": "Custom",
+      "param": {
+        "custom_recognition": "ProduceHifOptionFlag"
+      }
+    },
+    "action": {
+      "type": "Custom",
+      "param": {
+        "custom_action": "ProduceHifOptionAct"
+      }
+    },
+    "pre_delay": 100,
+    "post_delay": 500,
+    "next": [
+      "ProduceEntry"
+    ]
+  },
+  "ProduceHifItemFlag": {
+    "enabled": false,
+    "recognition": {
+      "type": "Custom",
+      "param": {
+        "custom_recognition": "ProduceHifItemFlag"
+      }
+    },
+    "action": {
+      "type": "Custom",
+      "param": {
+        "custom_action": "ProduceHifItemAct"
+      }
+    },
+    "pre_delay": 100,
+    "post_delay": 500,
+    "next": [
+      "ProduceEntry"
+    ]
+  }
+}

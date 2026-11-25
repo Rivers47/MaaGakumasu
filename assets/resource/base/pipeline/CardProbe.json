@@ -1,0 +1,37 @@
+{
+  "CardProbe": {
+    "recognition": {
+      "type": "DirectHit",
+      "param": {}
+    },
+    "action": {
+      "type": "Custom",
+      "param": {
+        "custom_action": "CardProbe"
+      }
+    },
+    "pre_delay": 200,
+    "post_delay": 800,
+    "next": [
+      "CardProbe"
+    ]
+  },
+  "CardProbeOnce": {
+    "recognition": {
+      "type": "DirectHit",
+      "param": {}
+    },
+    "action": {
+      "type": "Custom",
+      "param": {
+        "custom_action": "CardProbe",
+        "custom_action_param": {
+          "once": true,
+          "save_frame": true,
+          "use_detector": false
+        }
+      }
+    },
+    "pre_delay": 200
+  }
+}

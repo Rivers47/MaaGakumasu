@@ -3,6 +3,8 @@ from .Counter import *
 from .produce import *
 from .challenge import *
 from .SupportCards import *
+from .probe import *
+from .hif_probe import *
 
 __all__ = [
     "ProduceUpdateResources",
@@ -23,4 +25,6 @@ __all__ = [
     "ProduceChooseMirrorAuto",
     "InitCounter",
     "UseCounter",
+    "CardProbeAuto",
+    "ProduceHifDay",
 ]

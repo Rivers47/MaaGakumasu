@@ -38,6 +38,7 @@ class SkillCardCatalog:
         self.cards = database["cards"]
         self.entries = []
         self.exact_names = set()
+        self._upgrade_bases: dict[str, bool] = {}
         self.literal_entries = defaultdict(set)
         aliases = {}
         if aliases_path and aliases_path.exists():
@@ -49,6 +50,15 @@ class SkillCardCatalog:
                 self.entries.append((base, plus, card))
                 self.exact_names.add(normalize_name(name))
                 self.literal_entries[clean(name)].add(card["id"])
+
+    def base_has_upgrade(self, name):
+        """该卡名是否还有强化版本。卡面识别看不出加号，用它决定要不要标成「版本待确认」。"""
+        base = split_variant(name)[0]
+        cached = self._upgrade_bases.get(base)
+        if cached is None:
+            cached = any(split_variant(card["name"])[0] == base and card.get("upgraded") for card in self.cards)
+            self._upgrade_bases[base] = cached
+        return cached
 
     def _overlap_name(self, normalized):
         """完整库名称已经出现时，允许清理少量混入的相邻卡名尾字。"""

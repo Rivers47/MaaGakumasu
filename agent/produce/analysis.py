@@ -25,6 +25,31 @@ from produce.reporting import read_json
 from produce.settlement import PARAMETER_ICONS, FinalExamTracker, settlement_observation
 
 
+def identity_from_art(result, catalog):
+    """卡面识别结果 → 目录身份（字段与 OCR 身份一致，另加 art_* 证据）。
+
+    原画与强化次数无关，所以卡面只能确定是哪张卡；该卡存在强化版本时标成
+    base_match_variant_unresolved，升级状态留待卡名 OCR 或后续状态推断。
+    """
+    identity = dict(catalog.match(result.name or "", 1.0, allow_overlap=False))
+    if identity.get("status") == "matched" and catalog.base_has_upgrade(result.name or ""):
+        identity.update(
+            status="base_match_variant_unresolved",
+            card_id=None,
+            unknown_reason="upgrade_not_visible_in_art",
+            upgrade_status="unresolved",
+            upgraded=None,
+        )
+    identity.update(
+        identity_source="art",
+        art_asset_id=result.asset_id,
+        art_score=round(float(result.score), 4),
+        art_margin=round(float(result.margin), 4),
+    )
+    identity.setdefault("database_name", result.name)
+    return identity
+
+
 def normalized_image(image):
     image = bgr_image(image)
     height, width = image.shape[:2]
@@ -437,6 +462,25 @@ class OfflineVision:
             self._battle_layout = None
             self.read_ahead.clear()
 
+    def _art_identities(self, array, candidates):
+        """按手牌框做卡面识别，返回 {candidate_id: Identify}（只保留认得出的）。索引不可用时为空。"""
+        try:
+            from custom.vision.card_art import crop_vector, get_index, sliver_from_box
+        except Exception:  # noqa: BLE001 - 没有卡面库/依赖时退回原 OCR 流程
+            return {}
+        index = get_index()
+        if not index.available:
+            return {}
+        in_hand = [item for item in candidates if item.get("in_hand_region")]
+        heights = sorted(float(item["box"][3]) for item in in_hand if item.get("label") != "suggestions")
+        canon = heights[len(heights) // 2] if heights else None
+        out = {}
+        for candidate in in_hand:
+            result = index.identify(crop_vector(array, sliver_from_box(candidate["box"], canon)))
+            if result.reason == "ok" and result.name:
+                out[candidate.get("candidate_id")] = result
+        return out
+
     def analyze(self, image, catalog, candidates=None):
         from maa.pipeline import JRecognitionType, JNeuralNetworkDetect
 
@@ -457,6 +501,7 @@ class OfflineVision:
                 }
                 for i, item in enumerate(detections)
             ]
+        art_results = self._art_identities(array, candidates)
         cards = []
         for candidate in candidates:
             if not candidate.get("in_hand_region"):
@@ -474,35 +519,43 @@ class OfflineVision:
                 if neighbor.get("in_hand_region") and nx >= x + width * 0.25 and nw >= width * 0.65 and ny <= (top + bottom) / 2 <= ny + nh:
                     visible_right = min(visible_right, int(nx))
             overlap = visible_right < right and visible_right - left >= 30
-            rois = [(left, top, visible_right - left, bottom - top), roi] if overlap else [roi]
-            views = []
-            for title_roi in rois:
-                texts = self._read_title(array, title_roi)
-                # 相邻卡名的起点位于当前卡牌可见区域之外时，不将其整段选入。
-                eligible = [item for item in texts if not overlap or item["box"][0] < visible_right]
-                title = max(eligible, key=lambda item: len(normalize_name(item["text"])), default=None)
-                identity = catalog.match(title["text"], title["confidence"], allow_overlap=overlap) if title else catalog.match("")
-                views.append({"roi": list(title_roi), "ocr_results": texts, "identity": identity})
-            accepted = [view for view in views if view["identity"]["database_card_id"]]
-            if accepted:
-                # 裁切可能漏掉第二个加号，保留已观察到的最强强化标记证据。
-                chosen = max(accepted, key=lambda view: view["identity"]["observed_plus_count"])
+            art = art_results.get(candidate.get("candidate_id"))
+            if art is not None:
+                # 卡面认得出就直接采信，省掉卡名 OCR（约 100ms）；认不出时才退回 OCR。
+                identity = identity_from_art(art, catalog)
+                views = []
+                chosen = {"roi": list(roi), "ocr_results": [], "identity": identity}
             else:
-                chosen = max(views, key=lambda view: view["identity"].get("name_similarity", 0))
-            identity = dict(chosen["identity"])
-            if len({view["identity"]["database_card_id"] for view in accepted}) > 1:
-                base_names = {normalize_name(view["identity"]["database_name"]).rstrip("+") for view in accepted}
-                if len(base_names) == 1:
-                    identity.update(
-                        status="base_match_variant_unresolved",
-                        card_id=None,
-                        unknown_reason="inconsistent_upgrade_visibility",
-                        variant_evidence_conflict=True,
-                        upgrade_status="unresolved",
-                        upgraded=None,
-                    )
+                rois = [(left, top, visible_right - left, bottom - top), roi] if overlap else [roi]
+                views = []
+                for title_roi in rois:
+                    texts = self._read_title(array, title_roi)
+                    # 相邻卡名的起点位于当前卡牌可见区域之外时，不将其整段选入。
+                    eligible = [item for item in texts if not overlap or item["box"][0] < visible_right]
+                    title = max(eligible, key=lambda item: len(normalize_name(item["text"])), default=None)
+                    identity = catalog.match(title["text"], title["confidence"], allow_overlap=overlap) if title else catalog.match("")
+                    views.append({"roi": list(title_roi), "ocr_results": texts, "identity": identity})
+                accepted = [view for view in views if view["identity"]["database_card_id"]]
+                if accepted:
+                    # 裁切可能漏掉第二个加号，保留已观察到的最强强化标记证据。
+                    chosen = max(accepted, key=lambda view: view["identity"]["observed_plus_count"])
                 else:
-                    identity.update(status="unknown", card_id=None, database_card_id=None, unknown_reason="conflicting_ocr_views")
+                    chosen = max(views, key=lambda view: view["identity"].get("name_similarity", 0))
+                identity = dict(chosen["identity"])
+                if len({view["identity"]["database_card_id"] for view in accepted}) > 1:
+                    base_names = {normalize_name(view["identity"]["database_name"]).rstrip("+") for view in accepted}
+                    if len(base_names) == 1:
+                        identity.update(
+                            status="base_match_variant_unresolved",
+                            card_id=None,
+                            unknown_reason="inconsistent_upgrade_visibility",
+                            variant_evidence_conflict=True,
+                            upgrade_status="unresolved",
+                            upgraded=None,
+                        )
+                    else:
+                        identity.update(status="unknown", card_id=None, database_card_id=None, unknown_reason="conflicting_ocr_views")
+                identity.setdefault("identity_source", "ocr")
             cards.append(
                 {
                     **candidate,
@@ -780,7 +833,15 @@ def analyze_stream(directory, resource, database, aliases=None, *, context=None,
                             status[{"matched": "matched", "base_match_variant_unresolved": "variant_unresolved"}.get(value, "unknown")] += 1
                         state = result.get("battle_state", {})
                         if policy and event["kind"] == "decision_before":
-                            policy.observe(card["identity"].get("card_id") for card in result["cards"] if card["identity"]["status"] == "matched")
+                            observed = []
+                            for card in result["cards"]:
+                                identity = card["identity"]
+                                if identity.get("card_id"):
+                                    observed.append(identity["card_id"])
+                                elif identity.get("status") == "base_match_variant_unresolved" and identity.get("database_card_id"):
+                                    # 只确定了基础卡：仍作为「已持有」证据交给奖励策略。
+                                    observed.append(identity["database_card_id"])
+                            policy.observe(observed)
                             policy.full_power_seen |= state.get("stance") == "fullPower"
                         status["state_errors"] += bool(state.get("error") or state.get("errors"))
                         if state.get("hud_present"):

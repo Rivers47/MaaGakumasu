@@ -1,0 +1,354 @@
+{
+  "_note": "H.I.F（初星アイドルフェスティバル）逐日可选行动表。produce-007 = 选拔（20 天，3 次考试），produce-008 = 本战（9 天，R1／间隔／R2）。数据取自 hiro-gakumas-hero 的 schedule_hif.json，其来源为 KAA 公开主数据 game.db，并已对实机记录逐项核对。",
+  "_source": "hiro-gakumas-hero/src/hiro/defaults/schedule_hif.json (GPL-3.0, 数据源自 KAA game.db)",
+  "_master_version": "fc6afb8b5ba4b5b3e0f041edb5f33f53db2f6a64",
+  "produce-007": [
+    {
+      "day": 1,
+      "kind": "choice",
+      "options": [
+        "shop",
+        "gift",
+        "special_guidance"
+      ],
+      "rest_when_wounded": true
+    },
+    {
+      "day": 2,
+      "training_focus": "star",
+      "kind": "choice",
+      "options": [
+        "training"
+      ],
+      "open_lesson_ids": [
+        "p_step_open_lesson-produce_007-01-star-sp-sub_da",
+        "p_step_open_lesson-produce_007-01-star-sp-sub_vi",
+        "p_step_open_lesson-produce_007-01-star-sp-sub_vo",
+        "p_step_open_lesson-produce_007-01-star-sub_da",
+        "p_step_open_lesson-produce_007-01-star-sub_vi",
+        "p_step_open_lesson-produce_007-01-star-sub_vo"
+      ],
+      "base_p_points": 30,
+      "rest_when_wounded": true
+    },
+    {
+      "day": 3,
+      "kind": "choice",
+      "options": [
+        "class"
+      ],
+      "class_base_parameter": 120,
+      "class_hp_cost": 5,
+      "rest_when_wounded": true
+    },
+    {
+      "day": 4,
+      "training_focus": "parameter",
+      "kind": "choice",
+      "options": [
+        "training"
+      ],
+      "open_lesson_ids": [
+        "p_step_open_lesson-produce_007-01-parameter-sp-sub_da",
+        "p_step_open_lesson-produce_007-01-parameter-sp-sub_vi",
+        "p_step_open_lesson-produce_007-01-parameter-sp-sub_vo",
+        "p_step_open_lesson-produce_007-01-parameter-sub_da",
+        "p_step_open_lesson-produce_007-01-parameter-sub_vi",
+        "p_step_open_lesson-produce_007-01-parameter-sub_vo"
+      ],
+      "base_p_points": 30,
+      "rest_when_wounded": true
+    },
+    {
+      "day": 5,
+      "kind": "choice",
+      "options": [
+        "outing",
+        "shop"
+      ],
+      "rest_when_wounded": true
+    },
+    {
+      "day": 6,
+      "kind": "choice",
+      "options": [
+        "class"
+      ],
+      "class_base_parameter": 120,
+      "class_hp_cost": 5,
+      "rest_when_wounded": true
+    },
+    {
+      "day": 7,
+      "exam_number": 1,
+      "kind": "exam",
+      "options": [
+        "exam"
+      ]
+    },
+    {
+      "day": 8,
+      "kind": "choice",
+      "options": [
+        "outing",
+        "gift"
+      ],
+      "rest_when_wounded": true
+    },
+    {
+      "day": 9,
+      "training_focus": "star",
+      "kind": "choice",
+      "options": [
+        "training"
+      ],
+      "open_lesson_ids": [
+        "p_step_open_lesson-produce_007-02-star-sp-sub_da",
+        "p_step_open_lesson-produce_007-02-star-sp-sub_vi",
+        "p_step_open_lesson-produce_007-02-star-sp-sub_vo",
+        "p_step_open_lesson-produce_007-02-star-sub_da",
+        "p_step_open_lesson-produce_007-02-star-sub_vi",
+        "p_step_open_lesson-produce_007-02-star-sub_vo"
+      ],
+      "base_p_points": 30,
+      "rest_when_wounded": true
+    },
+    {
+      "day": 10,
+      "kind": "choice",
+      "options": [
+        "class"
+      ],
+      "class_base_parameter": 150,
+      "class_hp_cost": 5,
+      "rest_when_wounded": true
+    },
+    {
+      "day": 11,
+      "training_focus": "parameter",
+      "kind": "choice",
+      "options": [
+        "training"
+      ],
+      "open_lesson_ids": [
+        "p_step_open_lesson-produce_007-02-parameter-sp-sub_da",
+        "p_step_open_lesson-produce_007-02-parameter-sp-sub_vi",
+        "p_step_open_lesson-produce_007-02-parameter-sp-sub_vo",
+        "p_step_open_lesson-produce_007-02-parameter-sub_da",
+        "p_step_open_lesson-produce_007-02-parameter-sub_vi",
+        "p_step_open_lesson-produce_007-02-parameter-sub_vo"
+      ],
+      "base_p_points": 30,
+      "rest_when_wounded": true
+    },
+    {
+      "day": 12,
+      "kind": "choice",
+      "options": [
+        "shop",
+        "special_guidance"
+      ],
+      "rest_when_wounded": true
+    },
+    {
+      "day": 13,
+      "exam_number": 2,
+      "kind": "exam",
+      "options": [
+        "exam"
+      ]
+    },
+    {
+      "day": 14,
+      "kind": "choice",
+      "options": [
+        "outing",
+        "gift"
+      ],
+      "rest_when_wounded": true
+    },
+    {
+      "day": 15,
+      "training_focus": "star",
+      "kind": "choice",
+      "options": [
+        "training"
+      ],
+      "open_lesson_ids": [
+        "p_step_open_lesson-produce_007-03-star-sp-sub_da",
+        "p_step_open_lesson-produce_007-03-star-sp-sub_vi",
+        "p_step_open_lesson-produce_007-03-star-sp-sub_vo",
+        "p_step_open_lesson-produce_007-03-star-sub_da",
+        "p_step_open_lesson-produce_007-03-star-sub_vi",
+        "p_step_open_lesson-produce_007-03-star-sub_vo"
+      ],
+      "base_p_points": 30,
+      "rest_when_wounded": true
+    },
+    {
+      "day": 16,
+      "kind": "choice",
+      "options": [
+        "outing",
+        "shop",
+        "gift"
+      ],
+      "rest_when_wounded": true
+    },
+    {
+      "day": 17,
+      "kind": "choice",
+      "options": [
+        "class"
+      ],
+      "class_base_parameter": 150,
+      "class_hp_cost": 5,
+      "rest_when_wounded": true
+    },
+    {
+      "day": 18,
+      "training_focus": "parameter",
+      "kind": "choice",
+      "options": [
+        "training"
+      ],
+      "open_lesson_ids": [
+        "p_step_open_lesson-produce_007-03-parameter-sp-sub_da",
+        "p_step_open_lesson-produce_007-03-parameter-sp-sub_vi",
+        "p_step_open_lesson-produce_007-03-parameter-sp-sub_vo",
+        "p_step_open_lesson-produce_007-03-parameter-sub_da",
+        "p_step_open_lesson-produce_007-03-parameter-sub_vi",
+        "p_step_open_lesson-produce_007-03-parameter-sub_vo"
+      ],
+      "base_p_points": 30,
+      "rest_when_wounded": true
+    },
+    {
+      "day": 19,
+      "kind": "choice",
+      "options": [
+        "shop",
+        "special_guidance"
+      ],
+      "rest_when_wounded": true
+    },
+    {
+      "day": 20,
+      "exam_number": 3,
+      "kind": "exam",
+      "options": [
+        "exam"
+      ]
+    }
+  ],
+  "produce-008": [
+    {
+      "day": 1,
+      "kind": "choice",
+      "options": [
+        "class"
+      ],
+      "class_base_parameter": 180,
+      "class_hp_cost": 5,
+      "rest_when_wounded": true
+    },
+    {
+      "day": 2,
+      "training_focus": "star",
+      "kind": "choice",
+      "options": [
+        "training"
+      ],
+      "open_lesson_ids": [
+        "p_step_open_lesson-produce_007-04-star-sp-sub_da",
+        "p_step_open_lesson-produce_007-04-star-sp-sub_vi",
+        "p_step_open_lesson-produce_007-04-star-sp-sub_vo",
+        "p_step_open_lesson-produce_007-04-star-sub_da",
+        "p_step_open_lesson-produce_007-04-star-sub_vi",
+        "p_step_open_lesson-produce_007-04-star-sub_vo"
+      ],
+      "base_p_points": 50,
+      "rest_when_wounded": true
+    },
+    {
+      "day": 3,
+      "kind": "choice",
+      "options": [
+        "outing",
+        "gift"
+      ],
+      "rest_when_wounded": true
+    },
+    {
+      "day": 4,
+      "kind": "choice",
+      "options": [
+        "class"
+      ],
+      "class_base_parameter": 180,
+      "class_hp_cost": 5,
+      "rest_when_wounded": true
+    },
+    {
+      "day": 5,
+      "training_focus": "parameter",
+      "kind": "choice",
+      "options": [
+        "training"
+      ],
+      "open_lesson_ids": [
+        "p_step_open_lesson-produce_007-04-parameter-sp-sub_da",
+        "p_step_open_lesson-produce_007-04-parameter-sp-sub_vi",
+        "p_step_open_lesson-produce_007-04-parameter-sp-sub_vo",
+        "p_step_open_lesson-produce_007-04-parameter-sub_da",
+        "p_step_open_lesson-produce_007-04-parameter-sub_vi",
+        "p_step_open_lesson-produce_007-04-parameter-sub_vo"
+      ],
+      "base_p_points": 50,
+      "rest_when_wounded": true
+    },
+    {
+      "day": 6,
+      "kind": "choice",
+      "options": [
+        "shop"
+      ],
+      "rest_when_wounded": true
+    },
+    {
+      "day": 7,
+      "kind": "round1",
+      "options": [
+        "round1"
+      ]
+    },
+    {
+      "day": 7,
+      "kind": "interval",
+      "options": [
+        "interval"
+      ]
+    },
+    {
+      "day": 7,
+      "kind": "round2",
+      "options": [
+        "round2"
+      ]
+    }
+  ],
+  "_vocab": {
+    "shop": "相談",
+    "gift": "差し入れ",
+    "special_guidance": "特別指導",
+    "outing": "お出かけ",
+    "training": "レッスン",
+    "class": "授業",
+    "exam": "試験",
+    "rest": "休む",
+    "round1": "本戦R1",
+    "interval": "間隔",
+    "round2": "本戦R2"
+  },
+  "_vocab_note": "画面上の表記への対応。実機 day1 で確認できたのは 相談/差し入れ/特別指導 の 3 つで、hiro の shop→相談 は推定（要確認）。表を書き換えるときはこのキーで書く。"
+}

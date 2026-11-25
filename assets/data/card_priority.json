@@ -1,0 +1,78 @@
+{
+  "_note": "卡牌优先表：键 = plan/recommendedEffect（与 p_idols.csv 一致），tiers 从高到低，同一梯队内不分先后。运行时按梯队在候选卡里取最优。只列「三选一」能拿到的 produce 卡：pIdol 卡随偶像自带、default 是初始牌组、support 是事件白送，都不列入；稀有度 L（传说模式专用 / 一番星系列随偶像自带）和 T（トラブル）也不列入。卡名只用基础版（卡面索引没有「+」强化版）。preservation（温存）只有 3 个偶像，先不处理。",
+  "_keys": {
+    "sense/goodConditionTurns": "センス·好調",
+    "sense/concentration": "センス·集中",
+    "logic/goodImpressionTurns": "ロジック·好印象",
+    "logic/motivation": "ロジック·やる気",
+    "anomaly/strength": "アノマリー·強気",
+    "anomaly/fullPower": "アノマリー·全力"
+  },
+  "_howto": "python tools/card_priority.py --list logic/goodImpressionTurns 列出候选卡；填好后 python tools/card_priority.py --check 校验卡名。",
+  "sense/goodConditionTurns": {
+    "label": "センス·好調",
+    "tiers": []
+  },
+  "sense/concentration": {
+    "label": "センス·集中",
+    "tiers": []
+  },
+  "logic/goodImpressionTurns": {
+    "label": "ロジック·好印象",
+    "tiers": [
+      [
+        "びしっとキメ顔",
+        "キセキの魔法",
+        "夢色リップ",
+        "トキメキ",
+        "虹色ドリーマー",
+        "星屑センセーション",
+        "輝くキミへ",
+        "ノートの端の決意"
+      ],
+      [
+        "みんな大好き",
+        "オトメゴコロ",
+        "ファンシーチャーム",
+        "冒険心",
+        "止められない想い",
+        "イメチェン"
+      ],
+      [
+        "キラメキ",
+        "天使の微笑み",
+        "本番前夜",
+        "幸せのおまじない"
+      ],
+      [
+        "おまもりミラクル",
+        "手拍子"
+      ],
+      [
+        "幸せな時間",
+        "ふれあい",
+        "ラブリーウインク",
+        "成長痛",
+        "パステル気分",
+        "リスタート",
+        "ロマンチック",
+        "メイクアップ",
+        "今日もおはよう",
+        "励まし",
+        "思い出し笑い"
+      ]
+    ]
+  },
+  "logic/motivation": {
+    "label": "ロジック·やる気",
+    "tiers": []
+  },
+  "anomaly/strength": {
+    "label": "アノマリー·強気",
+    "tiers": []
+  },
+  "anomaly/fullPower": {
+    "label": "アノマリー·全力",
+    "tiers": []
+  }
+}

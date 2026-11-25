@@ -1,0 +1,169 @@
+{
+  "_note": "HIF 行动偏好与属性目标。combos 是主/副/第三属性的六种组合，任务选项选一个即可；lines 是过关最低值（属性上限 3000）。",
+  "default_combo": "Da>Vi>Vo",
+  "rest_hp_ratio": 0.35,
+  "rest_hp_absolute": 10,
+  "plan_order": {
+    "sense": [
+      {
+        "day": 1,
+        "use": "gift"
+      },
+      {
+        "day": 5,
+        "use": "outing"
+      },
+      {
+        "day": 8,
+        "use": "gift"
+      },
+      {
+        "day": 12,
+        "use": "shop"
+      },
+      {
+        "day": 14,
+        "use": "gift"
+      },
+      {
+        "day": 16,
+        "use": "gift"
+      },
+      {
+        "day": 19,
+        "use": "special_guidance"
+      }
+    ],
+    "logic": [
+      {
+        "day": 1,
+        "use": "gift"
+      },
+      {
+        "day": 5,
+        "use": "outing"
+      },
+      {
+        "day": 8,
+        "use": "gift"
+      },
+      {
+        "day": 12,
+        "use": "shop"
+      },
+      {
+        "day": 14,
+        "use": "gift"
+      },
+      {
+        "day": 16,
+        "use": "gift"
+      },
+      {
+        "day": 19,
+        "use": "special_guidance"
+      }
+    ],
+    "anomaly": [
+      {
+        "day": 1,
+        "use": "gift"
+      },
+      {
+        "day": 5,
+        "use": "outing"
+      },
+      {
+        "day": 8,
+        "use": "gift"
+      },
+      {
+        "day": 12,
+        "use": "shop"
+      },
+      {
+        "day": 14,
+        "use": "gift"
+      },
+      {
+        "day": 16,
+        "use": "gift"
+      },
+      {
+        "day": 19,
+        "use": "special_guidance"
+      }
+    ]
+  },
+  "combos": {
+    "Vo>Da>Vi": {
+      "main": "Vo",
+      "secondary": "Da",
+      "third": "Vi",
+      "lines": {
+        "main": 2500,
+        "secondary": 1500,
+        "third": 1000
+      }
+    },
+    "Vo>Vi>Da": {
+      "main": "Vo",
+      "secondary": "Vi",
+      "third": "Da",
+      "lines": {
+        "main": 2500,
+        "secondary": 1500,
+        "third": 1000
+      }
+    },
+    "Da>Vo>Vi": {
+      "main": "Da",
+      "secondary": "Vo",
+      "third": "Vi",
+      "lines": {
+        "main": 2500,
+        "secondary": 1500,
+        "third": 1000
+      }
+    },
+    "Da>Vi>Vo": {
+      "main": "Da",
+      "secondary": "Vi",
+      "third": "Vo",
+      "lines": {
+        "main": 2500,
+        "secondary": 1500,
+        "third": 1000
+      }
+    },
+    "Vi>Vo>Da": {
+      "main": "Vi",
+      "secondary": "Vo",
+      "third": "Da",
+      "lines": {
+        "main": 2500,
+        "secondary": 1500,
+        "third": 1000
+      }
+    },
+    "Vi>Da>Vo": {
+      "main": "Vi",
+      "secondary": "Da",
+      "third": "Vo",
+      "lines": {
+        "main": 2500,
+        "secondary": 1500,
+        "third": 1000
+      }
+    }
+  },
+  "_note_class_option": "授業 选第几行（0=第一行）。行位置固定，第三行会追加トラブル，所以默认第一行。",
+  "option_rows": {
+    "授業": 0,
+    "おでかけ": 0
+  },
+  "_note_option_rows": "授業/おでかけ 选项对话固定点第几行（0=第一行）。授業 第三行、おでかけ 第二行会追加トラブル，所以默认第一行。",
+  "_note_plan_order": "按队列消费：每一条用掉一次后前进。day 是这一条预期落在第几天（对照 hif_schedule.json 的选拔日程），训练/授業/考试日不消耗队列。produce-008（本战）目前没有单独的队列表。",
+  "pick_choose": false,
+  "_note_pick_choose": "三选一取卡是否按 card_priority.json 的梯队点选。false=只把识别结果和推荐写进日志，仍然点第一张（用来先验证识别准不准）。"
+}

@@ -1,0 +1,639 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>HIF 卡牌优先表候选</title>
+<style>
+:root { color-scheme: light dark; }
+body { font-family: "Yu Gothic UI", system-ui, sans-serif; margin: 0; background: #14161a; color: #e8e8ea; }
+header { position: sticky; top: 0; background: #1b1e24; padding: 12px 16px; border-bottom: 1px solid #2b3038; z-index: 5; }
+h1 { font-size: 15px; margin: 0 0 10px; font-weight: 600; color: #9fb2c8; }
+.tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+.tab { background: #242932; color: #cfd6e0; border: 1px solid #333a45; border-radius: 8px; padding: 7px 12px; cursor: pointer; font-size: 13px; }
+.tab.active { background: #2f6f4f; border-color: #3f8f66; color: #fff; }
+.count { margin-left: 6px; opacity: .7; font-size: 11px; }
+main { padding: 16px; }
+.panel { display: none; }
+.panel.active { display: block; }
+.hint { color: #8b94a3; font-size: 12px; margin: 0 0 12px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.card { background: #1b1e24; border: 1px solid #2b3038; border-radius: 10px; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+.art img { width: 100%; border-radius: 6px; display: block; background: #0e1014; }
+.noimg { aspect-ratio: 1/1; display: grid; place-items: center; background: #23262c; border-radius: 6px; color: #6b7280; font-size: 12px; }
+.meta { display: flex; justify-content: space-between; font-size: 11px; }
+.rarity { padding: 1px 6px; border-radius: 4px; background: #2a2f38; color: #cbd5e1; }
+.rSSR { background: #4a3a1f; color: #ffd479; }
+.rSR { background: #2f2a45; color: #c4b5fd; }
+.name { font-size: 13px; font-weight: 600; line-height: 1.3; cursor: pointer; }
+.name:hover { color: #7ee2a8; }
+.desc { font-size: 11px; color: #b3bcc9; line-height: 1.45; white-space: pre-line; }
+.copylist { width: 100%; box-sizing: border-box; margin-top: 16px; min-height: 120px; background: #101317; color: #b9c3d1;
+  border: 1px solid #2b3038; border-radius: 8px; padding: 10px; font-size: 12px; font-family: ui-monospace, monospace; }
+</style></head><body>
+<header><h1>HIF 卡牌优先表候选（produce·基础卡，可识别）</h1><div class="tabs"><button class="tab active" data-target="s0">センス·好調<span class="count">27</span></button><button class="tab" data-target="s1">センス·集中<span class="count">31</span></button><button class="tab" data-target="s2">ロジック·好印象<span class="count">33</span></button><button class="tab" data-target="s3">ロジック·やる気<span class="count">22</span></button><button class="tab" data-target="s4">アノマリー·強気<span class="count">17</span></button><button class="tab" data-target="s5">アノマリー·全力<span class="count">28</span></button></div></header>
+<main><section id="s0" class="panel active"><p class="hint">共 27 张（仅「三选一」能拿到的 produce 卡，基础版）。点卡名可复制。</p><div class="grid"><div class="card" data-name="天賦の才"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-3_034-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSSR">SSR</span><span class="cost">stamina-=5</span></div><div class="name">天賦の才</div><div class="desc" title="goodConditionTurns+=3; concentration+=2; moveRandomToTopOfDeck[SSR &amp; (">体力消費5
+好調3ターン
+集中+2
+ランダムな山札か捨札にあるスキルカード（SSR）3枚を山札の一番上に移動
+次のターン、スキルカード使用数追加+1
+重複不可 レッスン中1回</div></div><div class="card" data-name="成就"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-3_029-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSSR">SSR</span><span class="cost">-10</span></div><div class="name">成就</div><div class="desc" title="goodConditionTurns+=4; at:turn { score+=32; limit:1 }">好調4ターン
+次のターン、パラメータ+32
+レッスン中1回 重複不可</div></div><div class="card" data-name="脚光"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-3_185-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSSR">SSR</span><span class="cost">goodConditionTurns-=2</span></div><div class="name">脚光</div><div class="desc" title="concentration+=7; cardUsesRemaining+=1; at:afterCardUsed { if:goodCond">好調消費2ターン
+集中+7
+スキルカード使用数追加+1
+以降、好調が20ターン以下の場合、スキルカード使用後2回ごとに、パラメータ+5（集中効果を3倍適用）・好調消費3
+重複不可 レッスン中1回</div></div><div class="card" data-name="話題沸騰"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-3_184-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSSR">SSR</span><span class="cost">perfectConditionTurns-=1</span></div><div class="name">話題沸騰</div><div class="desc" title="goodConditionTurnsMultiplier=2; score+=37; setScoreBuff(0.3,1)">絶好調消費1
+好調が8ターン以上の場合、使用可
+パラメータ+37（好調効果を2倍適用）
+パラメータ上昇量増加30%（1ターン）
+重複不可 レッスン中1回</div></div><div class="card" data-name="魅惑のパフォーマンス"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-3_010-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSSR">SSR</span><span class="cost">-8</span></div><div class="name">魅惑のパフォーマンス</div><div class="desc" title="perfectConditionTurns+=3; at:turn { score+=38; limit:1 }; at:turn { go">好調状態の場合、使用可
+絶好調3ターン
+次のターン、パラメータ+38
+2ターン後、パラメータ+21（好調効果を2倍適用）
+重複不可 レッスン中1回</div></div><div class="card" data-name="鳴り止まない拍手"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-3_033-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSSR">SSR</span><span class="cost">-5</span></div><div class="name">鳴り止まない拍手</div><div class="desc" title="concentration+=4; goodConditionTurns+=2; halfCostTurns+=2">集中+4
+好調2ターン
+消費体力減少2ターン
+レッスン中1回 重複不可</div></div><div class="card" data-name="アドリブ"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-2_030-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSR">SR</span><span class="cost">-4</span></div><div class="name">アドリブ</div><div class="desc" title="score+=5; goodConditionTurns+=3">パラメータ+5
+好調3ターン</div></div><div class="card" data-name="シュプレヒコール"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-2_001-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSR">SR</span><span class="cost">concentration-=3</span></div><div class="name">シュプレヒコール</div><div class="desc" title="score+=6; goodConditionTurns+=2; cardUsesRemaining+=1">集中消費3
+パラメータ+6
+好調2ターン
+スキルカード使用数追加+1
+重複不可</div></div><div class="card" data-name="スポットライト"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-2_011-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSR">SR</span><span class="cost">stamina-=3</span></div><div class="name">スポットライト</div><div class="desc" title="genki+=7; goodConditionTurns+=5; at:turn { drawCard(2); limit:1 }; at:">体力消費3
+元気+7
+好調5ターン
+次のターン、スキルカードを2枚引く
+2ターン後、スキルカードを引く</div></div><div class="card" data-name="スリリング"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-2_098-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSR">SR</span><span class="cost">-2</span></div><div class="name">スリリング</div><div class="desc" title="goodConditionTurns+=5; cardUsesRemaining+=1; drawCard; addCardToDeck(2">好調5ターン
+スキルカード使用数追加+1
+スキルカードを引く
+眠気を山札のランダムな位置に生成
+重複不可 レッスン中1回</div></div><div class="card" data-name="再始動"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-2_108-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSR">SR</span><span class="cost">-5</span></div><div class="name">再始動</div><div class="desc" title="score+=10; goodConditionTurns+=3; if:countCards[!removed &amp; trouble]&gt;=2">パラメータ+10
+好調3ターン
+除外以外にあるトラブルカードが2枚以上の場合、好調1ターン
+レッスン中1回</div></div><div class="card" data-name="大声援"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-2_043-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSR">SR</span><span class="cost">-3</span></div><div class="name">大声援</div><div class="desc" title="genki+=6; goodConditionTurns+=3">元気+6
+好調3ターン
+レッスン中1回</div></div><div class="card" data-name="大胆不敵"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-2_110-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSR">SR</span><span class="cost">-6</span></div><div class="name">大胆不敵</div><div class="desc" title="goodConditionTurns+=3; concentration+=5; cardUsesRemaining+=1; addCard">好調3ターン
+集中+5
+スキルカード使用数追加+1
+眠気を山札のランダムな位置に生成
+重複不可</div></div><div class="card" data-name="始まりの合図"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-2_036-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSR">SR</span><span class="cost">-3</span></div><div class="name">始まりの合図</div><div class="desc" title="goodConditionTurns+=5">好調5ターン
+レッスン中1回</div></div><div class="card" data-name="祝福"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-2_042-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSR">SR</span><span class="cost">stamina-=4</span></div><div class="name">祝福</div><div class="desc" title="score+=26; goodConditionTurns+=1">体力消費4
+パラメータ+26
+好調1ターン
+レッスン中1回</div></div><div class="card" data-name="立ち位置チェック"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-2_059-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSR">SR</span><span class="cost">concentration-=3</span></div><div class="name">立ち位置チェック</div><div class="desc" title="genki+=15; goodConditionTurnsMultiplier=2; score+=30; nullifyGenkiTurn">集中消費3
+元気+15
+パラメータ+30（好調効果を2倍適用）
+元気増加無効2ターン
+レッスン中1回</div></div><div class="card" data-name="精神統一"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-2_104-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSR">SR</span><span class="cost">stamina-=3</span></div><div class="name">精神統一</div><div class="desc" title="genki+=6; concentration+=5; at:afterStartOfTurn { drawCard; limit:3 };">体力消費3
+元気+6
+集中+5
+以降の3ターンの間、ターン開始後、スキルカードを引く
+好調が15ターン以下の場合、集中強化20%（3ターン）</div></div><div class="card" data-name="静かな意志"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-2_035-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSR">SR</span><span class="cost">-4</span></div><div class="name">静かな意志</div><div class="desc" title="concentration+=3; goodConditionTurns+=2">レッスン開始時手札に入る
+集中+3
+好調2ターン
+レッスン中1回</div></div><div class="card" data-name="ひと呼吸"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-1_034.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rR">R</span><span class="cost">-7</span></div><div class="name">ひと呼吸</div><div class="desc" title="goodConditionTurns+=3; concentration+=4">好調3ターン
+集中+4
+レッスン中1回 重複不可</div></div><div class="card" data-name="パンプアップ"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-1_069.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rR">R</span><span class="cost">-4</span></div><div class="name">パンプアップ</div><div class="desc" title="score+=6; goodConditionTurns+=2; if:countCards[!removed &amp; T]&gt;=2 { scor">パラメータ+6
+好調2ターン
+除外以外にあるトラブルカードが2枚以上の場合、パラメータ+4
+レッスン中1回</div></div><div class="card" data-name="ペース配分"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-1_074-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rR">R</span><span class="cost">-4</span></div><div class="name">ペース配分</div><div class="desc" title="score+=3; concentration+=3; goodConditionTurns+=3">絶好調状態の場合、使用可
+パラメータ+3
+集中+3
+好調3ターン
+重複不可 レッスン中1回</div></div><div class="card" data-name="勢い任せ"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-1_023.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rR">R</span><span class="cost">-4</span></div><div class="name">勢い任せ</div><div class="desc" title="score+=6; if:goodConditionTurns&gt;=1 { concentration+=3 }">パラメータ+6
+好調状態の場合、集中+3</div></div><div class="card" data-name="安定感"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-1_091.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rR">R</span><span class="cost">-4</span></div><div class="name">安定感</div><div class="desc" title="concentration+=3; if:concentration&gt;=5 { goodConditionTurns+=1 }; if:go">集中+3
+集中が5以上の場合、好調1ターン
+好調が9ターン以下の場合、集中+2
+レッスン中1回</div></div><div class="card" data-name="楽観的"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-1_025.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rR">R</span><span class="cost">-2</span></div><div class="name">楽観的</div><div class="desc" title="goodConditionTurns+=3; if:goodConditionTurns&gt;=1 { concentration+=1 }">好調3ターン
+好調状態の場合、集中+1</div></div><div class="card" data-name="深呼吸"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-1_008.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rR">R</span><span class="cost">-3</span></div><div class="name">深呼吸</div><div class="desc" title="concentration+=2; if:concentration&gt;=3 { goodConditionTurns+=3 }">集中+2
+集中が3以上の場合、好調3ターン</div></div><div class="card" data-name="競争原理"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-1_026.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rR">R</span><span class="cost">-3</span></div><div class="name">競争原理</div><div class="desc" title="goodConditionTurns+=3; if:goodConditionTurns&gt;=4 { concentration+=1 }; ">好調3ターン
+好調が4ターン以上の場合、集中+1
+集中が9以下の場合、好調1ターン
+レッスン中1回</div></div><div class="card" data-name="軽い足取り"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-1_002.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rR">R</span><span class="cost">-4</span></div><div class="name">軽い足取り</div><div class="desc" title="score+=6; goodConditionTurns+=2">パラメータ+6
+好調2ターン</div></div></div><textarea class="copylist" spellcheck="false">天賦の才
+成就
+脚光
+話題沸騰
+魅惑のパフォーマンス
+鳴り止まない拍手
+アドリブ
+シュプレヒコール
+スポットライト
+スリリング
+再始動
+大声援
+大胆不敵
+始まりの合図
+祝福
+立ち位置チェック
+精神統一
+静かな意志
+ひと呼吸
+パンプアップ
+ペース配分
+勢い任せ
+安定感
+楽観的
+深呼吸
+競争原理
+軽い足取り</textarea></section><section id="s1" class="panel"><p class="hint">共 31 张（仅「三选一」能拿到的 produce 卡，基础版）。点卡名可复制。</p><div class="grid"><div class="card" data-name="コール&amp;レスポンス"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-3_030-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSSR">SSR</span><span class="cost">-6</span></div><div class="name">コール&amp;レスポンス</div><div class="desc" title="score+=15; if:concentration&gt;=3 { score+=15 }">パラメータ+15
+集中が3以上の場合、パラメータ+15
+レッスン中1回 重複不可</div></div><div class="card" data-name="天真爛漫"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-3_035-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSSR">SSR</span><span class="cost">-6</span></div><div class="name">天真爛漫</div><div class="desc" title="concentration+=1; at:endOfTurn { if:concentration&gt;=3 { concentration+=">集中+1
+以降、ターン終了時集中が3以上の場合、集中+2
+レッスン中1回 重複不可</div></div><div class="card" data-name="天賦の才"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-3_034-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSSR">SSR</span><span class="cost">stamina-=5</span></div><div class="name">天賦の才</div><div class="desc" title="goodConditionTurns+=3; concentration+=2; moveRandomToTopOfDeck[SSR &amp; (">体力消費5
+好調3ターン
+集中+2
+ランダムな山札か捨札にあるスキルカード（SSR）3枚を山札の一番上に移動
+次のターン、スキルカード使用数追加+1
+重複不可 レッスン中1回</div></div><div class="card" data-name="脚光"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-3_185-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSSR">SSR</span><span class="cost">goodConditionTurns-=2</span></div><div class="name">脚光</div><div class="desc" title="concentration+=7; cardUsesRemaining+=1; at:afterCardUsed { if:goodCond">好調消費2ターン
+集中+7
+スキルカード使用数追加+1
+以降、好調が20ターン以下の場合、スキルカード使用後2回ごとに、パラメータ+5（集中効果を3倍適用）・好調消費3
+重複不可 レッスン中1回</div></div><div class="card" data-name="覚醒"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-3_032-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSSR">SSR</span><span class="cost">goodConditionTurns-=1</span></div><div class="name">覚醒</div><div class="desc" title="score+=3; score+=3; concentration+=4">好調消費1ターン
+パラメータ+3（2回）
+集中+4
+重複不可</div></div><div class="card" data-name="鳴り止まない拍手"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-3_033-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSSR">SSR</span><span class="cost">-5</span></div><div class="name">鳴り止まない拍手</div><div class="desc" title="concentration+=4; goodConditionTurns+=2; halfCostTurns+=2">集中+4
+好調2ターン
+消費体力減少2ターン
+レッスン中1回 重複不可</div></div><div class="card" data-name="スタンドプレー"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-2_032-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSR">SR</span><span class="cost">-5</span></div><div class="name">スタンドプレー</div><div class="desc" title="score+=12; genki+=7; concentration+=5; doubleCostTurns+=2">パラメータ+12
+元気+7
+集中+5
+消費体力増加2ターン
+重複不可</div></div><div class="card" data-name="一発勝負"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-2_099-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSR">SR</span><span class="cost">-5</span></div><div class="name">一発勝負</div><div class="desc" title="concentration+=7; cardUsesRemaining+=1; drawCard; addCardToDeck(23)">集中+7
+スキルカード使用数追加+1
+スキルカードを引く
+眠気を山札のランダムな位置に生成
+重複不可 レッスン中1回</div></div><div class="card" data-name="大胆不敵"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-2_110-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSR">SR</span><span class="cost">-6</span></div><div class="name">大胆不敵</div><div class="desc" title="goodConditionTurns+=3; concentration+=5; cardUsesRemaining+=1; addCard">好調3ターン
+集中+5
+スキルカード使用数追加+1
+眠気を山札のランダムな位置に生成
+重複不可</div></div><div class="card" data-name="存在感"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-2_037-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSR">SR</span><span class="cost">goodConditionTurns-=2</span></div><div class="name">存在感</div><div class="desc" title="concentration+=4; cardUsesRemaining+=1">好調消費2ターン
+集中+4
+スキルカード使用数追加+1
+重複不可</div></div><div class="card" data-name="情熱ターン"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-2_031-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSR">SR</span><span class="cost">-6</span></div><div class="name">情熱ターン</div><div class="desc" title="score+=11; concentration+=3">パラメータ+11
+集中+3</div></div><div class="card" data-name="意地"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-2_040-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSR">SR</span><span class="cost">-2</span></div><div class="name">意地</div><div class="desc" title="genki+=3; concentration+=4">元気+3
+集中+4
+レッスン中1回</div></div><div class="card" data-name="成功への道筋"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-2_041-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSR">SR</span><span class="cost">goodConditionTurns-=1</span></div><div class="name">成功への道筋</div><div class="desc" title="genki+=5; concentration+=7">好調消費1ターン
+元気+5
+集中+7
+レッスン中1回</div></div><div class="card" data-name="眼力"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-2_039-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSR">SR</span><span class="cost">-3</span></div><div class="name">眼力</div><div class="desc" title="genki+=6; concentration+=3">元気+6
+集中+3
+レッスン中1回</div></div><div class="card" data-name="破竹の勢い"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-2_061-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSR">SR</span><span class="cost">-2</span></div><div class="name">破竹の勢い</div><div class="desc" title="concentration+=5; at:startOfTurn { score+=5; limit:3 }">好調が8ターン以上の場合、使用可
+集中+5
+以降の3ターンの間、ターン開始時、パラメータ+5
+重複不可 レッスン中1回</div></div><div class="card" data-name="精神統一"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-2_104-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSR">SR</span><span class="cost">stamina-=3</span></div><div class="name">精神統一</div><div class="desc" title="genki+=6; concentration+=5; at:afterStartOfTurn { drawCard; limit:3 };">体力消費3
+元気+6
+集中+5
+以降の3ターンの間、ターン開始後、スキルカードを引く
+好調が15ターン以下の場合、集中強化20%（3ターン）</div></div><div class="card" data-name="衝動"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-2_113-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSR">SR</span><span class="cost">-5</span></div><div class="name">衝動</div><div class="desc" title="score+=10; concentration+=3; if:countCards[!removed &amp; trouble]&gt;=2 { co">パラメータ+10
+集中+3
+除外以外にあるトラブルカードが2枚以上の場合、集中+1
+レッスン中1回</div></div><div class="card" data-name="静かな意志"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-2_035-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSR">SR</span><span class="cost">-4</span></div><div class="name">静かな意志</div><div class="desc" title="concentration+=3; goodConditionTurns+=2">レッスン開始時手札に入る
+集中+3
+好調2ターン
+レッスン中1回</div></div><div class="card" data-name="願いの力"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-2_038-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSR">SR</span><span class="cost">-4</span></div><div class="name">願いの力</div><div class="desc" title="concentration+=2; at:cardUsed[active] { concentration+=1 }">集中+2
+以降、アクティブスキルカード使用時、集中+1
+レッスン中1回 重複不可</div></div><div class="card" data-name="飛躍"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-2_033-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSR">SR</span><span class="cost">-5</span></div><div class="name">飛躍</div><div class="desc" title="score+=13; if:concentration&gt;=6 { score+=15 }">パラメータ+13
+集中が6以上の場合、パラメータ+15
+レッスン中1回</div></div><div class="card" data-name="ひと呼吸"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-1_034.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rR">R</span><span class="cost">-7</span></div><div class="name">ひと呼吸</div><div class="desc" title="goodConditionTurns+=3; concentration+=4">好調3ターン
+集中+4
+レッスン中1回 重複不可</div></div><div class="card" data-name="ハイタッチ"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-1_020.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rR">R</span><span class="cost">-4</span></div><div class="name">ハイタッチ</div><div class="desc" title="concentrationMultiplier=1.5; score+=17">パラメータ+17（集中効果を1.5倍適用）
+レッスン中1回</div></div><div class="card" data-name="バランス感覚"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-1_024.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rR">R</span><span class="cost">-2</span></div><div class="name">バランス感覚</div><div class="desc" title="concentration+=3">集中+3</div></div><div class="card" data-name="ペース配分"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-1_074-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rR">R</span><span class="cost">-4</span></div><div class="name">ペース配分</div><div class="desc" title="score+=3; concentration+=3; goodConditionTurns+=3">絶好調状態の場合、使用可
+パラメータ+3
+集中+3
+好調3ターン
+重複不可 レッスン中1回</div></div><div class="card" data-name="勢い任せ"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-1_023.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rR">R</span><span class="cost">-4</span></div><div class="name">勢い任せ</div><div class="desc" title="score+=6; if:goodConditionTurns&gt;=1 { concentration+=3 }">パラメータ+6
+好調状態の場合、集中+3</div></div><div class="card" data-name="安定感"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-1_091.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rR">R</span><span class="cost">-4</span></div><div class="name">安定感</div><div class="desc" title="concentration+=3; if:concentration&gt;=5 { goodConditionTurns+=1 }; if:go">集中+3
+集中が5以上の場合、好調1ターン
+好調が9ターン以下の場合、集中+2
+レッスン中1回</div></div><div class="card" data-name="楽観的"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-1_025.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rR">R</span><span class="cost">-2</span></div><div class="name">楽観的</div><div class="desc" title="goodConditionTurns+=3; if:goodConditionTurns&gt;=1 { concentration+=1 }">好調3ターン
+好調状態の場合、集中+1</div></div><div class="card" data-name="深呼吸"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-1_008.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rR">R</span><span class="cost">-3</span></div><div class="name">深呼吸</div><div class="desc" title="concentration+=2; if:concentration&gt;=3 { goodConditionTurns+=3 }">集中+2
+集中が3以上の場合、好調3ターン</div></div><div class="card" data-name="準備運動"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-1_022-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rR">R</span><span class="cost">-4</span></div><div class="name">準備運動</div><div class="desc" title="score+=6; concentration+=2">パラメータ+6
+集中+2</div></div><div class="card" data-name="競争原理"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-1_026.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rR">R</span><span class="cost">-3</span></div><div class="name">競争原理</div><div class="desc" title="goodConditionTurns+=3; if:goodConditionTurns&gt;=4 { concentration+=1 }; ">好調3ターン
+好調が4ターン以上の場合、集中+1
+集中が9以下の場合、好調1ターン
+レッスン中1回</div></div><div class="card" data-name="軌道修正"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-1_068.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rR">R</span><span class="cost">-4</span></div><div class="name">軌道修正</div><div class="desc" title="score+=6; concentration+=2; if:countCards[!removed &amp; T]&gt;=2 { score+=3 ">パラメータ+6
+集中+2
+除外以外にあるトラブルカードが2枚以上の場合、パラメータ+3
+レッスン中1回</div></div></div><textarea class="copylist" spellcheck="false">コール&amp;レスポンス
+天真爛漫
+天賦の才
+脚光
+覚醒
+鳴り止まない拍手
+スタンドプレー
+一発勝負
+大胆不敵
+存在感
+情熱ターン
+意地
+成功への道筋
+眼力
+破竹の勢い
+精神統一
+衝動
+静かな意志
+願いの力
+飛躍
+ひと呼吸
+ハイタッチ
+バランス感覚
+ペース配分
+勢い任せ
+安定感
+楽観的
+深呼吸
+準備運動
+競争原理
+軌道修正</textarea></section><section id="s2" class="panel"><p class="hint">共 33 张（仅「三选一」能拿到的 produce 卡，基础版）。点卡名可复制。</p><div class="grid"><div class="card" data-name="200%スマイル"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-3_001-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSSR">SSR</span><span class="cost">-6</span></div><div class="name">200%スマイル</div><div class="desc" title="goodImpressionTurns+=5; score+=goodImpressionTurns">好印象+5
+好印象の100%分パラメータ上昇
+レッスン中1回 重複不可</div></div><div class="card" data-name="びしっとキメ顔"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-3_187-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSSR">SSR</span><span class="cost">-5</span></div><div class="name">びしっとキメ顔</div><div class="desc" title="setGoodImpressionTurnsEffectBuff(2,3); at:goodImpressionTurnsIncreased">好印象が10以上の場合、使用可
+好印象強化+200%（3ターン）
+以降の3ターンの間、直接効果で好印象が増加後、好印象の100%分パラメータ上昇
+重複不可 レッスン中1回</div></div><div class="card" data-name="キセキの魔法"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-3_052-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSSR">SSR</span><span class="cost">stamina-=4</span></div><div class="name">キセキの魔法</div><div class="desc" title="score+=goodImpressionTurns*4; if:countCards[T &amp; !removed]&gt;=2 { score+=">体力消費4
+好印象が10以上の場合、使用可
+好印象の400%分パラメータ上昇
+除外以外にあるトラブルカードが2枚以上の場合、好印象の400%分パラメータ上昇
+重複不可 レッスン中1回</div></div><div class="card" data-name="トキメキ"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-3_043-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSSR">SSR</span><span class="cost">-10</span></div><div class="name">トキメキ</div><div class="desc" title="goodImpressionTurns+=8; motivation+=5">好印象+8
+やる気+5
+レッスン中1回 重複不可</div></div><div class="card" data-name="ノートの端の決意"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-3_041-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSSR">SSR</span><span class="cost">-4</span></div><div class="name">ノートの端の決意</div><div class="desc" title="goodImpressionTurns+=3; motivation+=3; halfCostTurns+=3">好印象+3
+やる気+3
+消費体力減少3ターン
+レッスン中1回 重複不可</div></div><div class="card" data-name="夢色リップ"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-3_040-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSSR">SSR</span><span class="cost">-4</span></div><div class="name">夢色リップ</div><div class="desc" title="genki+=2; motivation+=4; setScoreBuff(0.1); if:goodImpressionTurns&gt;=15">元気+2
+やる気+4
+パラメータ上昇量増加10%
+好印象が15以上の場合、以降の3ターンの間、ターン開始時、好印象1.1倍
+重複不可 レッスン中1回</div></div><div class="card" data-name="星屑センセーション"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-3_004-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSSR">SSR</span><span class="cost">motivation-=3</span></div><div class="name">星屑センセーション</div><div class="desc" title="goodImpressionTurns+=5; cardUsesRemaining+=1; if:goodImpressionTurns&gt;=">やる気消費3
+好印象+5
+スキルカード使用数追加+1
+好印象が10以上の場合、好印象増加量増加+50%（5ターン）
+重複不可 レッスン中1回</div></div><div class="card" data-name="虹色ドリーマー"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-3_042-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSSR">SSR</span><span class="cost">-9</span></div><div class="name">虹色ドリーマー</div><div class="desc" title="goodImpressionTurns+=1; at:endOfTurn { if:goodImpressionTurns&gt;=3 { goo">好印象+1
+以降、ターン終了時好印象が3以上の場合、好印象+3
+レッスン中1回 重複不可</div></div><div class="card" data-name="輝くキミへ"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-3_050-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSSR">SSR</span><span class="cost">motivation-=4</span></div><div class="name">輝くキミへ</div><div class="desc" title="cardUsesRemaining+=1; at:cardUsed { score+=goodImpressionTurns*0.3 }">やる気消費4
+スキルカード使用数追加+1
+以降、スキルカード使用時、好印象の30%分パラメータ上昇
+レッスン中1回 重複不可</div></div><div class="card" data-name="ふれあい"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-2_055-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSR">SR</span><span class="cost">-5</span></div><div class="name">ふれあい</div><div class="desc" title="genki+=3; goodImpressionTurns+=4">元気+3
+好印象+4</div></div><div class="card" data-name="みんな大好き"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-2_049-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSR">SR</span><span class="cost">motivation-=3</span></div><div class="name">みんな大好き</div><div class="desc" title="score+=goodImpressionTurns*0.9; cardUsesRemaining+=1">やる気消費3
+好印象の90%分パラメータ上昇
+スキルカード使用数追加+1
+重複不可</div></div><div class="card" data-name="やる気は満点"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-2_051-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSR">SR</span><span class="cost">-1</span></div><div class="name">やる気は満点</div><div class="desc" title="genki+=1; goodImpressionTurns+=4">元気+1
+好印象+4
+レッスン中1回</div></div><div class="card" data-name="オトメゴコロ"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-2_060-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSR">SR</span><span class="cost">motivation-=3</span></div><div class="name">オトメゴコロ</div><div class="desc" title="goodImpressionTurns+=4; cardUsesRemaining+=1">やる気消費3
+好印象+4
+スキルカード使用数追加+1
+重複不可</div></div><div class="card" data-name="キラメキ"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-2_048-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSR">SR</span><span class="cost">-3</span></div><div class="name">キラメキ</div><div class="desc" title="genki+=5; score+=goodImpressionTurns*2; doubleCostTurns+=2">元気+5
+好印象の200%分パラメータ上昇
+消費体力増加2ターン
+レッスン中1回 重複不可</div></div><div class="card" data-name="ファンシーチャーム"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-2_058-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSR">SR</span><span class="cost">-4</span></div><div class="name">ファンシーチャーム</div><div class="desc" title="goodImpressionTurns+=3; at:cardUsed[mental] { goodImpressionTurns+=1 }">好印象+3
+以降、メンタルスキルカード使用時、好印象+1
+レッスン中1回 重複不可</div></div><div class="card" data-name="ラブリーウインク"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-2_046-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSR">SR</span><span class="cost">-5</span></div><div class="name">ラブリーウインク</div><div class="desc" title="goodImpressionTurns+=4; score+=goodImpressionTurns*0.6">好印象+4
+好印象の60%分パラメータ上昇</div></div><div class="card" data-name="冒険心"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-2_101-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSR">SR</span><span class="cost">-3</span></div><div class="name">冒険心</div><div class="desc" title="goodImpressionTurns+=6; cardUsesRemaining+=1; drawCard; addCardToDeck(">好印象+6
+スキルカード使用数追加+1
+スキルカードを引く
+眠気を山札のランダムな位置に生成
+重複不可 レッスン中1回</div></div><div class="card" data-name="天使の微笑み"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-2_044-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSR">SR</span><span class="cost">-5</span></div><div class="name">天使の微笑み</div><div class="desc" title="genki+=4; goodImpressionTurns+=4; if:countCards[!removed &amp; trouble]&gt;=2">元気+4
+好印象+4
+除外以外にあるトラブルカードが2枚以上の場合、好印象の70%分パラメータ上昇
+レッスン中1回</div></div><div class="card" data-name="幸せな時間"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-2_050-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSR">SR</span><span class="cost">-5</span></div><div class="name">幸せな時間</div><div class="desc" title="goodImpressionTurns+=6">好印象+6</div></div><div class="card" data-name="成長痛"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-2_111-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSR">SR</span><span class="cost">-5</span></div><div class="name">成長痛</div><div class="desc" title="genki+=2; motivation+=3; goodImpressionTurns+=4; cardUsesRemaining+=1;">元気+2
+やる気+3
+好印象+4
+スキルカード使用数追加+1
+眠気を山札のランダムな位置に生成
+重複不可</div></div><div class="card" data-name="本番前夜"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-2_054-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSR">SR</span><span class="cost">-5</span></div><div class="name">本番前夜</div><div class="desc" title="goodImpressionTurns+=4; motivation+=3">レッスン開始時手札に入る
+好印象+4
+やる気+3
+レッスン中1回</div></div><div class="card" data-name="止められない想い"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-2_056-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSR">SR</span><span class="cost">stamina-=4</span></div><div class="name">止められない想い</div><div class="desc" title="motivation+=3; goodImpressionTurns+=3; cardUsesRemaining+=1">体力消費4
+やる気+3
+好印象+3
+スキルカード使用数追加+1
+レッスン中1回 重複不可</div></div><div class="card" data-name="おまもりミラクル"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-1_070.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rR">R</span><span class="cost">-3</span></div><div class="name">おまもりミラクル</div><div class="desc" title="goodImpressionTurns+=2; score+=goodImpressionTurns*0.6; if:countCards[">好印象+2
+好印象の60%分パラメータ上昇
+除外以外にあるトラブルカードが2枚以上の場合、好印象の40%分パラメータ上昇
+レッスン中1回</div></div><div class="card" data-name="イメチェン"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-1_076.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rR">R</span><span class="cost">motivation-=1</span></div><div class="name">イメチェン</div><div class="desc" title="goodImpressionTurns+=4; setGoodImpressionTurnsEffectBuff(0.1)">やる気消費1
+好印象+4
+好印象強化+10%
+レッスン中1回</div></div><div class="card" data-name="パステル気分"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-1_033.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rR">R</span><span class="cost">-3</span></div><div class="name">パステル気分</div><div class="desc" title="genki+=5; if:motivation&gt;=3 { goodImpressionTurns+=3 }">元気+5
+やる気が3以上の場合、好印象+3</div></div><div class="card" data-name="メイクアップ"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-1_093.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rR">R</span><span class="cost">-4</span></div><div class="name">メイクアップ</div><div class="desc" title="genki+=3; goodImpressionTurns+=3; if:countCards[!removed &amp; trouble]&gt;=2">元気+3
+好印象+3
+除外以外にあるトラブルカードが2枚以上の場合、好印象+2
+レッスン中1回</div></div><div class="card" data-name="リスタート"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-1_030.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rR">R</span><span class="cost">-4</span></div><div class="name">リスタート</div><div class="desc" title="genki+=2; goodImpressionTurns+=3">元気+2
+好印象+3</div></div><div class="card" data-name="ロマンチック"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-1_094.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rR">R</span><span class="cost">-4</span></div><div class="name">ロマンチック</div><div class="desc" title="genki+=3; motivation+=3; if:goodImpressionTurns&lt;=8 { goodImpressionTur">元気+3
+やる気+3
+好印象が8以下の場合、好印象+2
+レッスン中1回</div></div><div class="card" data-name="今日もおはよう"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-1_027.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rR">R</span><span class="cost">-4</span></div><div class="name">今日もおはよう</div><div class="desc" title="score+=7; goodImpressionTurns+=3">パラメータ+7
+好印象+3</div></div><div class="card" data-name="励まし"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-1_009.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rR">R</span><span class="cost">-4</span></div><div class="name">励まし</div><div class="desc" title="motivation+=3; if:motivation&gt;=6 { goodImpressionTurns+=4 }">やる気+3
+やる気が6以上の場合、好印象+4</div></div><div class="card" data-name="幸せのおまじない"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-1_035.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rR">R</span><span class="cost">-8</span></div><div class="name">幸せのおまじない</div><div class="desc" title="goodImpressionTurns+=7">好印象+7
+レッスン中1回</div></div><div class="card" data-name="思い出し笑い"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-1_032.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rR">R</span><span class="cost">-2</span></div><div class="name">思い出し笑い</div><div class="desc" title="goodImpressionTurns+=3; if:goodImpressionTurns&gt;=3 { motivation+=2 }">好印象+3
+好印象が3以上の場合、やる気+2</div></div><div class="card" data-name="手拍子"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-1_003.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rR">R</span><span class="cost">-5</span></div><div class="name">手拍子</div><div class="desc" title="score+=goodImpressionTurns*1.5">好印象の150%分パラメータ上昇
+レッスン中1回</div></div></div><textarea class="copylist" spellcheck="false">200%スマイル
+びしっとキメ顔
+キセキの魔法
+トキメキ
+ノートの端の決意
+夢色リップ
+星屑センセーション
+虹色ドリーマー
+輝くキミへ
+ふれあい
+みんな大好き
+やる気は満点
+オトメゴコロ
+キラメキ
+ファンシーチャーム
+ラブリーウインク
+冒険心
+天使の微笑み
+幸せな時間
+成長痛
+本番前夜
+止められない想い
+おまもりミラクル
+イメチェン
+パステル気分
+メイクアップ
+リスタート
+ロマンチック
+今日もおはよう
+励まし
+幸せのおまじない
+思い出し笑い
+手拍子</textarea></section><section id="s3" class="panel"><p class="hint">共 22 张（仅「三选一」能拿到的 produce 卡，基础版）。点卡名可复制。</p><div class="grid"><div class="card" data-name="あのときの約束"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-3_045-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSSR">SSR</span><span class="cost">goodImpressionTurns-=3</span></div><div class="name">あのときの約束</div><div class="desc" title="genki+=14; score+=genki*1.4; score+=motivation*2">好印象消費3
+やる気が3以上の場合、使用可
+元気+14
+元気の140%分パラメータ上昇
+やる気の200%分パラメータ上昇
+重複不可 レッスン中1回</div></div><div class="card" data-name="トキメキ"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-3_043-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSSR">SSR</span><span class="cost">-10</span></div><div class="name">トキメキ</div><div class="desc" title="goodImpressionTurns+=8; motivation+=5">好印象+8
+やる気+5
+レッスン中1回 重複不可</div></div><div class="card" data-name="ノートの端の決意"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-3_041-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSSR">SSR</span><span class="cost">-4</span></div><div class="name">ノートの端の決意</div><div class="desc" title="goodImpressionTurns+=3; motivation+=3; halfCostTurns+=3">好印象+3
+やる気+3
+消費体力減少3ターン
+レッスン中1回 重複不可</div></div><div class="card" data-name="夢色リップ"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-3_040-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSSR">SSR</span><span class="cost">-4</span></div><div class="name">夢色リップ</div><div class="desc" title="genki+=2; motivation+=4; setScoreBuff(0.1); if:goodImpressionTurns&gt;=15">元気+2
+やる気+4
+パラメータ上昇量増加10%
+好印象が15以上の場合、以降の3ターンの間、ターン開始時、好印象1.1倍
+重複不可 レッスン中1回</div></div><div class="card" data-name="開花"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-3_038-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSSR">SSR</span><span class="cost">-5</span></div><div class="name">開花</div><div class="desc" title="motivation+=6; score+=motivation*2">やる気+6
+やる気の200%分パラメータ上昇
+レッスン中1回 重複不可</div></div><div class="card" data-name="あふれる思い出"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-2_053-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSR">SR</span><span class="cost">-3</span></div><div class="name">あふれる思い出</div><div class="desc" title="genki+=2; motivation+=4">元気+2
+やる気+4</div></div><div class="card" data-name="ひなたぼっこ"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-2_052-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSR">SR</span><span class="cost">-0</span></div><div class="name">ひなたぼっこ</div><div class="desc" title="genki+=11; motivation+=5; doubleCostTurns+=2">元気+11
+やる気+5
+消費体力増加2ターン
+レッスン中1回 重複不可</div></div><div class="card" data-name="ゆめみごこち"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-2_057-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSR">SR</span><span class="cost">goodImpressionTurns-=2</span></div><div class="name">ゆめみごこち</div><div class="desc" title="motivation+=4; cardUsesRemaining+=1">好印象消費2
+やる気+4
+スキルカード使用数追加+1
+重複不可</div></div><div class="card" data-name="イメトレ"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-2_008-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSR">SR</span><span class="cost">-4</span></div><div class="name">イメトレ</div><div class="desc" title="genki+=7; motivation+=4">元気+7
+やる気+4
+レッスン中1回</div></div><div class="card" data-name="ワクワクが止まらない"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-2_004-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSR">SR</span><span class="cost">-3</span></div><div class="name">ワクワクが止まらない</div><div class="desc" title="motivation+=3; at:cardUsed[mental] { motivation+=1 }">やる気+3
+以降、メンタルスキルカード使用時、やる気+1
+レッスン中1回 重複不可</div></div><div class="card" data-name="成長痛"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-2_111-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSR">SR</span><span class="cost">-5</span></div><div class="name">成長痛</div><div class="desc" title="genki+=2; motivation+=3; goodImpressionTurns+=4; cardUsesRemaining+=1;">元気+2
+やる気+3
+好印象+4
+スキルカード使用数追加+1
+眠気を山札のランダムな位置に生成
+重複不可</div></div><div class="card" data-name="本番前夜"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-2_054-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSR">SR</span><span class="cost">-5</span></div><div class="name">本番前夜</div><div class="desc" title="goodImpressionTurns+=4; motivation+=3">レッスン開始時手札に入る
+好印象+4
+やる気+3
+レッスン中1回</div></div><div class="card" data-name="止められない想い"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-2_056-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSR">SR</span><span class="cost">stamina-=4</span></div><div class="name">止められない想い</div><div class="desc" title="motivation+=3; goodImpressionTurns+=3; cardUsesRemaining+=1">体力消費4
+やる気+3
+好印象+3
+スキルカード使用数追加+1
+レッスン中1回 重複不可</div></div><div class="card" data-name="気まぐれハート"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-2_100-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSR">SR</span><span class="cost">-2</span></div><div class="name">気まぐれハート</div><div class="desc" title="genki+=3; motivation+=5; cardUsesRemaining+=1; drawCard; addCardToDeck">元気+3
+やる気+5
+スキルカード使用数追加+1
+スキルカードを引く
+眠気を山札のランダムな位置に生成
+重複不可 レッスン中1回</div></div><div class="card" data-name="えいえいおー"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-1_031.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rR">R</span><span class="cost">-2</span></div><div class="name">えいえいおー</div><div class="desc" title="genki+=1; motivation+=3">元気+1
+やる気+3</div></div><div class="card" data-name="がむしゃら"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-1_071.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rR">R</span><span class="cost">-2</span></div><div class="name">がむしゃら</div><div class="desc" title="genki+=2; motivation+=2; if:countCards[!removed &amp; T]&gt;=2 { score+=genki">元気+2
+やる気+2
+除外以外にあるトラブルカードが2枚以上の場合、元気の50%分パラメータ上昇
+レッスン中1回</div></div><div class="card" data-name="もう少しだけ"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-1_029.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rR">R</span><span class="cost">-5</span></div><div class="name">もう少しだけ</div><div class="desc" title="score+=10; motivation+=3">パラメータ+10
+やる気+3</div></div><div class="card" data-name="ゆるふわおしゃべり"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-1_028.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rR">R</span><span class="cost">stamina-=4</span></div><div class="name">ゆるふわおしゃべり</div><div class="desc" title="motivation+=3; score+=genki*0.6">体力消費4
+やる気+3
+元気の60%分パラメータ上昇
+レッスン中1回</div></div><div class="card" data-name="パステル気分"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-1_033.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rR">R</span><span class="cost">-3</span></div><div class="name">パステル気分</div><div class="desc" title="genki+=5; if:motivation&gt;=3 { goodImpressionTurns+=3 }">元気+5
+やる気が3以上の場合、好印象+3</div></div><div class="card" data-name="ロマンチック"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-1_094.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rR">R</span><span class="cost">-4</span></div><div class="name">ロマンチック</div><div class="desc" title="genki+=3; motivation+=3; if:goodImpressionTurns&lt;=8 { goodImpressionTur">元気+3
+やる気+3
+好印象が8以下の場合、好印象+2
+レッスン中1回</div></div><div class="card" data-name="励まし"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-1_009.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rR">R</span><span class="cost">-4</span></div><div class="name">励まし</div><div class="desc" title="motivation+=3; if:motivation&gt;=6 { goodImpressionTurns+=4 }">やる気+3
+やる気が6以上の場合、好印象+4</div></div><div class="card" data-name="思い出し笑い"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-1_032.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rR">R</span><span class="cost">-2</span></div><div class="name">思い出し笑い</div><div class="desc" title="goodImpressionTurns+=3; if:goodImpressionTurns&gt;=3 { motivation+=2 }">好印象+3
+好印象が3以上の場合、やる気+2</div></div></div><textarea class="copylist" spellcheck="false">あのときの約束
+トキメキ
+ノートの端の決意
+夢色リップ
+開花
+あふれる思い出
+ひなたぼっこ
+ゆめみごこち
+イメトレ
+ワクワクが止まらない
+成長痛
+本番前夜
+止められない想い
+気まぐれハート
+えいえいおー
+がむしゃら
+もう少しだけ
+ゆるふわおしゃべり
+パステル気分
+ロマンチック
+励まし
+思い出し笑い</textarea></section><section id="s4" class="panel"><p class="hint">共 17 张（仅「三选一」能拿到的 produce 卡，基础版）。点卡名可复制。</p><div class="grid"><div class="card" data-name="エンターテイナー"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-3_188-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSSR">SSR</span><span class="cost">stamina-=5</span></div><div class="name">エンターテイナー</div><div class="desc" title="setStance(strength); score+=10">体力消費5
+強気に変更
+パラメータ+10
+成長：直接効果で指針を3回変更するたび、自身のパラメータ上昇回数増加+1・体力消費コスト値減少-1（2回まで）
+重複不可</div></div><div class="card" data-name="クライマックス"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-3_055-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSSR">SSR</span><span class="cost">-10</span></div><div class="name">クライマックス</div><div class="desc" title="setStance(strength); score+=14; score+=14; at:turn { setStance(preserv">強気に変更
+パラメータ+14（2回）
+次のターン、温存に変更
+レッスン中1回 重複不可</div></div><div class="card" data-name="一心不乱"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-3_061-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSSR">SSR</span><span class="cost">-3</span></div><div class="name">一心不乱</div><div class="desc" title="setStance(preservation); target:effect(strength) { g.score+=37; g.cost">強気の場合、使用可
+温存に変更
+強気効果のスキルカードのパラメータ値増加+37・コスト値増加+7
+重複不可 レッスン中1回</div></div><div class="card" data-name="全身全霊"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-3_065-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSSR">SSR</span><span class="cost">-8</span></div><div class="name">全身全霊</div><div class="desc" title="setStance(strength); nullifyCostCards+=2; cardUsesRemaining+=1; drawCa">強気に変更
+次に使用したスキルカードの消費体力を0にする（2回）
+スキルカード使用数追加+1
+スキルカードを3枚引く
+レッスン中1回 重複不可</div></div><div class="card" data-name="心・技・体"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-3_056-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSSR">SSR</span><span class="cost">-8</span></div><div class="name">心・技・体</div><div class="desc" title="setStance(strength2); score+=7; fullPowerCharge+=3; halfCostTurns+=2">強気2段階目に変更
+パラメータ+7
+全力値+3
+消費体力減少2ターン
+レッスン中1回 重複不可</div></div><div class="card" data-name="総合芸術"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-3_054-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSSR">SSR</span><span class="cost">-7</span></div><div class="name">総合芸術</div><div class="desc" title="setStance(strength); score+=7">いずれかの指針の場合、使用可
+強気に変更
+パラメータ+7
+[成長]指針を変更するたび、このスキルカードのパラメータ値増加+15（レッスン中4回）
+重複不可</div></div><div class="card" data-name="せーのっ！"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-2_065-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSR">SR</span><span class="cost">-5</span></div><div class="name">せーのっ！</div><div class="desc" title="setStance(strength); score+=12">強気に変更
+パラメータ+12</div></div><div class="card" data-name="アンダンテ"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-2_106-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSR">SR</span><span class="cost">fullPowerCharge-=2</span></div><div class="name">アンダンテ</div><div class="desc" title="setStance(strength); score+=10; setEnthusiasmBuff(0.1)">全力値消費2
+強気に変更
+パラメータ+10
+熱意増加+10%
+レッスン中1回</div></div><div class="card" data-name="オーバードライブ"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-2_102-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSR">SR</span><span class="cost">-5</span></div><div class="name">オーバードライブ</div><div class="desc" title="setStance(strength); score+=4; fullPowerCharge+=2; cardUsesRemaining+=">強気に変更
+パラメータ+4
+全力値+2
+スキルカード使用数追加+1
+眠気を山札のランダムな位置に生成
+次のターン、温存に変更
+重複不可</div></div><div class="card" data-name="オープニングアクト"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-2_063-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSR">SR</span><span class="cost">-5</span></div><div class="name">オープニングアクト</div><div class="desc" title="setStance(strength); score+=10; fullPowerCharge+=2">強気に変更
+パラメータ+10
+全力値+2
+レッスン中1回</div></div><div class="card" data-name="ブースト"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-2_120-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSR">SR</span><span class="cost">-4</span></div><div class="name">ブースト</div><div class="desc" title="setStance(strength); fullPowerCharge+=2; score+=cumulativeFullPowerCha">強気に変更
+全力値+2
+累積全力値の100%分パラメータ上昇
+レッスン中1回</div></div><div class="card" data-name="始まりの笑顔"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-2_070-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSR">SR</span><span class="cost">fullPowerCharge-=2</span></div><div class="name">始まりの笑顔</div><div class="desc" title="setStance(strength); score+=6; halfCostTurns+=2; at:turn { drawCard; l">全力値消費2
+強気に変更
+パラメータ+6
+消費体力減少2ターン
+次のターン、スキルカードを引く
+重複不可</div></div><div class="card" data-name="第一印象"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-2_081-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSR">SR</span><span class="cost">-5</span></div><div class="name">第一印象</div><div class="desc" title="setStance(strength); at:cardUsed { if:cardHasEffect(strength) { target">強気に変更
+以降、強気効果のスキルカード使用時、すべてのスキルカードのパラメータ値増加+2
+重複不可 レッスン中1回</div></div><div class="card" data-name="スターライト"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-1_040.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rR">R</span><span class="cost">-6</span></div><div class="name">スターライト</div><div class="desc" title="setStance(strength); score+=9">強気に変更
+パラメータ+9</div></div><div class="card" data-name="ハッスル"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-1_043.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rR">R</span><span class="cost">-4</span></div><div class="name">ハッスル</div><div class="desc" title="setStance(strength); fullPowerCharge+=2; target:active { g.score+=4 }">強気に変更
+全力値+2
+アクティブスキルカードのパラメータ値増加+4
+レッスン中1回</div></div><div class="card" data-name="形勢逆転"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-1_072.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rR">R</span><span class="cost">-4</span></div><div class="name">形勢逆転</div><div class="desc" title="setStance(strength); score+=9; if:countCards[!removed &amp; T]&gt;=2 { drawCa">強気に変更
+パラメータ+9
+除外以外にあるトラブルカードが2枚以上の場合、スキルカードを引く
+レッスン中1回</div></div><div class="card" data-name="精一杯"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-1_044.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rR">R</span><span class="cost">-6</span></div><div class="name">精一杯</div><div class="desc" title="setStance(strength); score+=6; score+=6">強気に変更
+パラメータ+6（2回）
+レッスン中1回</div></div></div><textarea class="copylist" spellcheck="false">エンターテイナー
+クライマックス
+一心不乱
+全身全霊
+心・技・体
+総合芸術
+せーのっ！
+アンダンテ
+オーバードライブ
+オープニングアクト
+ブースト
+始まりの笑顔
+第一印象
+スターライト
+ハッスル
+形勢逆転
+精一杯</textarea></section><section id="s5" class="panel"><p class="hint">共 28 张（仅「三选一」能拿到的 produce 卡，基础版）。点卡名可复制。</p><div class="grid"><div class="card" data-name="心・技・体"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-3_056-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSSR">SSR</span><span class="cost">-8</span></div><div class="name">心・技・体</div><div class="desc" title="setStance(strength2); score+=7; fullPowerCharge+=3; halfCostTurns+=2">強気2段階目に変更
+パラメータ+7
+全力値+3
+消費体力減少2ターン
+レッスン中1回 重複不可</div></div><div class="card" data-name="本領発揮"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-3_060-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSSR">SSR</span><span class="cost">fullPowerCharge-=2</span></div><div class="name">本領発揮</div><div class="desc" title="holdSelectedUpto[deck | discarded](2); target:held { g.scoreTimes+=1; ">全力値消費2
+山札か捨札にあるスキルカードを2枚まで選択し、保留に移動
+保留にあるスキルカードのパラメータ上昇回数増加+1・コスト値増加+6
+次のターン、全力値+5
+重複不可 レッスン中1回</div></div><div class="card" data-name="羽ばたけ！"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-3_189-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSSR">SSR</span><span class="cost">fullPowerCharge-=4</span></div><div class="name">羽ばたけ！</div><div class="desc" title="holdThisCard; at:turn { fullPowerCharge+=4; limit:1 }; if:isFullPower ">全力値消費4
+このレッスン中の累計全力値が5以上の場合、使用可
+自身を保留に移動
+次のターン、全力値+4
+全力の場合、パラメータ+5（4回）
+成長：自身使用後、全力の場合、自身のパラメータ値増加+4
+重複不可</div></div><div class="card" data-name="翔び立て！"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-3_057-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSSR">SSR</span><span class="cost">-6</span></div><div class="name">翔び立て！</div><div class="desc" title="fullPowerCharge+=3; score+=10+cumulativeFullPowerCharge">全力値+3
+パラメータ+10（このレッスン中に増加した全力値の100%分、パラメータ上昇量増加）
+[成長]全力になった時、このスキルカードのパラメータ値増加+20（レッスン中1回）
+レッスン中1回 重複不可</div></div><div class="card" data-name="覚悟"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-3_063-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSSR">SSR</span><span class="cost">stamina-=4</span></div><div class="name">覚悟</div><div class="desc" title="genki+=8; fullPowerCharge+=5; holdSelected[deck | discarded]">体力消費4
+元気+8
+全力値+5
+山札か捨札にあるスキルカードを選択し、保留に移動
+レッスン中1回 重複不可</div></div><div class="card" data-name="輝け！"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-3_053-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSSR">SSR</span><span class="cost">-7</span></div><div class="name">輝け！</div><div class="desc" title="fullPowerCharge+=3; at:turn { setStance(preservation); limit:1 }; if:i">全力値+3
+次のターン、温存に変更
+全力の場合、パラメータ+20（2回）
+レッスン中1回 重複不可</div></div><div class="card" data-name="アッチェレランド"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-2_072-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSR">SR</span><span class="cost">-5</span></div><div class="name">アッチェレランド</div><div class="desc" title="score+=10; fullPowerCharge+=3">パラメータ+10
+全力値+3</div></div><div class="card" data-name="オーバードライブ"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-2_102-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSR">SR</span><span class="cost">-5</span></div><div class="name">オーバードライブ</div><div class="desc" title="setStance(strength); score+=4; fullPowerCharge+=2; cardUsesRemaining+=">強気に変更
+パラメータ+4
+全力値+2
+スキルカード使用数追加+1
+眠気を山札のランダムな位置に生成
+次のターン、温存に変更
+重複不可</div></div><div class="card" data-name="オープニングアクト"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-2_063-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSR">SR</span><span class="cost">-5</span></div><div class="name">オープニングアクト</div><div class="desc" title="setStance(strength); score+=10; fullPowerCharge+=2">強気に変更
+パラメータ+10
+全力値+2
+レッスン中1回</div></div><div class="card" data-name="トレンドリーダー"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-2_082-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSR">SR</span><span class="cost">fullPowerCharge-=2</span></div><div class="name">トレンドリーダー</div><div class="desc" title="holdThisCard; if:stance!=fullPower { cardUsesRemaining+=1 }; if:isFull">holdThisCard; if:stance!=fullPower { cardUsesRemaining+=1 }; if:isFull</div></div><div class="card" data-name="トレーニングの成果"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-2_071-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSR">SR</span><span class="cost">-5</span></div><div class="name">トレーニングの成果</div><div class="desc" title="fullPowerCharge+=3; score+=28+cumulativeFullPowerCharge; at:beforeStar">全力値+3
+パラメータ+28（累積全力値の100%分、パラメータ上昇量増加）
+以降1回まで、全力を解除後、非全力状態の場合、温存2段階目に変更
+レッスン中1回</div></div><div class="card" data-name="ブースト"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-2_120-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSR">SR</span><span class="cost">-4</span></div><div class="name">ブースト</div><div class="desc" title="setStance(strength); fullPowerCharge+=2; score+=cumulativeFullPowerCha">強気に変更
+全力値+2
+累積全力値の100%分パラメータ上昇
+レッスン中1回</div></div><div class="card" data-name="プライド"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-2_066-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSR">SR</span><span class="cost">-4</span></div><div class="name">プライド</div><div class="desc" title="setStance(preservation); genki+=5; fullPowerCharge+=2">レッスン開始時手札に入る
+温存に変更
+元気+5
+全力値+2
+レッスン中1回</div></div><div class="card" data-name="モチベ"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-2_075-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSR">SR</span><span class="cost">-4</span></div><div class="name">モチベ</div><div class="desc" title="fullPowerCharge+=2; at:cardUsed { if:cardHasEffect(fullPowerCharge) { ">全力値+2
+以降、全力効果のスキルカード使用時、全力値+1
+重複不可 レッスン中1回</div></div><div class="card" data-name="ラッシュ"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-2_118-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSR">SR</span><span class="cost">-5</span></div><div class="name">ラッシュ</div><div class="desc" title="fullPowerCharge+=3; score+=cumulativeFullPowerCharge">全力値+3
+累積全力値の100%分パラメータ上昇
+成長：直接効果で全力値が増加後、自身のパラメータ値増加+4
+レッスン中1回</div></div><div class="card" data-name="リスキーチャンス"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-2_103-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSR">SR</span><span class="cost">-4</span></div><div class="name">リスキーチャンス</div><div class="desc" title="fullPowerCharge+=3; setFullPowerChargeBuff(0.5,3); cardUsesRemaining+=">全力値+3
+全力値増加量増加+50%（3ターン）
+スキルカード使用数追加+1
+スキルカードを2枚引く
+眠気を山札のランダムな位置に生成
+重複不可 レッスン中1回</div></div><div class="card" data-name="切磋琢磨"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-2_079-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSR">SR</span><span class="cost">-1</span></div><div class="name">切磋琢磨</div><div class="desc" title="fullPowerCharge+=2; holdSelected[deck | discarded]; cardUsesRemaining+">全力値+2
+山札か捨札にあるスキルカードを選択し、保留に移動
+スキルカード使用数追加+1
+指針固定1ターン
+重複不可</div></div><div class="card" data-name="忍耐力"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-2_077-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSR">SR</span><span class="cost">-2</span></div><div class="name">忍耐力</div><div class="desc" title="setStance(preservation); genki+=5; fullPowerCharge+=2">温存に変更
+元気+5
+全力値+2
+レッスン中1回</div></div><div class="card" data-name="潜在能力"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-2_064-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSR">SR</span><span class="cost">-6</span></div><div class="name">潜在能力</div><div class="desc" title="genki+=10; fullPowerCharge+=3; holdSelected[hand]">元気+10
+全力値+3
+手札を選択し、保留に移動
+レッスン中1回</div></div><div class="card" data-name="達成感"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-2_078-amao.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rSR">SR</span><span class="cost">-6</span></div><div class="name">達成感</div><div class="desc" title="setStance(preservation); cardUsesRemaining+=1; at:beforeStartOfTurn { ">温存に変更
+スキルカード使用数追加+1
+以降3回まで、全力を解除後、非全力状態の場合、温存に変更
+重複不可 レッスン中1回</div></div><div class="card" data-name="ジャストアピール"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-1_038.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rR">R</span><span class="cost">-7</span></div><div class="name">ジャストアピール</div><div class="desc" title="score+=15; fullPowerCharge+=2">パラメータ+15
+全力値+2
+レッスン中1回</div></div><div class="card" data-name="セッティング"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-1_051.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rR">R</span><span class="cost">-3</span></div><div class="name">セッティング</div><div class="desc" title="fullPowerCharge+=5; at:turn { target:hand { g.score+=8 }; limit:1 }">全力値が5以上の場合、使用可
+全力値+5
+次のターン、手札のパラメータ値増加+8
+重複不可 レッスン中1回</div></div><div class="card" data-name="ノンストップ"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-1_073.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rR">R</span><span class="cost">-3</span></div><div class="name">ノンストップ</div><div class="desc" title="fullPowerCharge+=2; at:startOfTurn { if:isFullPower { score+=20 }; lim">全力値+2
+以降1回まで、ターン開始時、全力の場合、パラメータ+20
+除外以外にあるトラブルカードが2枚以上の場合、手札を選択し、保留に移動
+レッスン中1回</div></div><div class="card" data-name="ハッスル"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-1_043.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rR">R</span><span class="cost">-4</span></div><div class="name">ハッスル</div><div class="desc" title="setStance(strength); fullPowerCharge+=2; target:active { g.score+=4 }">強気に変更
+全力値+2
+アクティブスキルカードのパラメータ値増加+4
+レッスン中1回</div></div><div class="card" data-name="ラッキー♪"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-1_041.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rR">R</span><span class="cost">-3</span></div><div class="name">ラッキー♪</div><div class="desc" title="score+=8; if:isStrength { fullPowerCharge+=3 }">パラメータ+8
+強気の場合、全力値+3
+レッスン中1回</div></div><div class="card" data-name="嬉しい誤算"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-1_049.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rR">R</span><span class="cost">-3</span></div><div class="name">嬉しい誤算</div><div class="desc" title="genki+=5; fullPowerCharge+=2; if:fullPowerCharge&gt;=1 { setStance(preser">元気+5
+全力値+2
+全力値が1以上の場合、温存に変更
+レッスン中1回</div></div><div class="card" data-name="涙の思い出"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_men-1_048.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rR">R</span><span class="cost">-2</span></div><div class="name">涙の思い出</div><div class="desc" title="setStance(preservation); genki+=2; if:isStrength { fullPowerCharge+=3 ">温存に変更
+元気+2
+強気の場合、全力値+3
+レッスン中1回</div></div><div class="card" data-name="積み重ね"><div class="art"><img src="config/card_art/skill_cards/img_general_skillcard_act-1_042.png" loading="lazy" alt=""></div><div class="meta"><span class="rarity rR">R</span><span class="cost">-3</span></div><div class="name">積み重ね</div><div class="desc" title="fullPowerCharge+=2; if:isPreservation { holdThisCard }; if:isFullPower">全力値+2
+温存の場合、自身を保留に移動
+全力の場合、パラメータ+20</div></div></div><textarea class="copylist" spellcheck="false">心・技・体
+本領発揮
+羽ばたけ！
+翔び立て！
+覚悟
+輝け！
+アッチェレランド
+オーバードライブ
+オープニングアクト
+トレンドリーダー
+トレーニングの成果
+ブースト
+プライド
+モチベ
+ラッシュ
+リスキーチャンス
+切磋琢磨
+忍耐力
+潜在能力
+達成感
+ジャストアピール
+セッティング
+ノンストップ
+ハッスル
+ラッキー♪
+嬉しい誤算
+涙の思い出
+積み重ね</textarea></section></main>
+<script>
+document.querySelectorAll('.tab').forEach(function (tab) {
+  tab.addEventListener('click', function () {
+    document.querySelectorAll('.tab').forEach(function (t) { t.classList.remove('active'); });
+    document.querySelectorAll('.panel').forEach(function (p) { p.classList.remove('active'); });
+    tab.classList.add('active');
+    document.getElementById(tab.dataset.target).classList.add('active');
+  });
+});
+document.querySelectorAll('.name').forEach(function (el) {
+  el.addEventListener('click', function () {
+    navigator.clipboard.writeText(el.textContent.trim());
+    var old = el.textContent; el.textContent = '已复制';
+    setTimeout(function () { el.textContent = old; }, 700);
+  });
+});
+</script></body></html>

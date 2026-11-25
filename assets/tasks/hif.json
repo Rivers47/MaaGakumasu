@@ -1,0 +1,25 @@
+{
+  "task": [
+    {
+      "name": "HIF行动测试",
+      "entry": "HifDayProbe",
+      "doc": "$HIF行动测试说明",
+      "label": "$HIF行动测试",
+      "default_check": false
+    },
+    {
+      "name": "HIF行动测试（点击一次）",
+      "entry": "HifDayClick",
+      "doc": "$HIF行动点击说明",
+      "label": "$HIF行动点击",
+      "default_check": false
+    },
+    {
+      "name": "取卡识别测试（单次）",
+      "entry": "HifPickProbe",
+      "doc": "$取卡识别测试说明",
+      "label": "$取卡识别测试",
+      "default_check": false
+    }
+  ]
+}

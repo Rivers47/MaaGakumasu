@@ -14,10 +14,7 @@
         "使用道具",
         "启用自动支援卡",
         "启用自动回忆",
-        "启用关注租借",
-        "跟随老师的建议",
-        "卡片选择优先级",
-        "启用培育失败重试"
+        "启用关注租借"
       ],
       "resource": [
         "官服",
@@ -170,16 +167,86 @@
         {
           "name": "初",
           "option": [
-            "「初」难度"
-          ]
+            "「初」难度",
+            "跟随老师的建议",
+            "卡片选择优先级",
+            "启用培育失败重试"
+          ],
+          "pipeline_override": {
+            "ProduceHifPickCardFlag": {
+              "enabled": false
+            },
+            "ProduceCardsFlag": {
+              "enabled": true
+            },
+            "ProduceHifCustomizeFlag": {
+              "enabled": false
+            },
+            "ProduceHifOptionFlag": {
+              "enabled": false
+            },
+            "ProduceHifItemFlag": {
+              "enabled": false
+            }
+          }
         },
         {
           "name": "NIA",
           "option": [
             "「NIA」难度",
             "启用试镜难度降低",
-            "试镜手动接管"
-          ]
+            "试镜手动接管",
+            "跟随老师的建议",
+            "卡片选择优先级",
+            "启用培育失败重试"
+          ],
+          "pipeline_override": {
+            "ProduceHifPickCardFlag": {
+              "enabled": false
+            },
+            "ProduceCardsFlag": {
+              "enabled": true
+            },
+            "ProduceHifCustomizeFlag": {
+              "enabled": false
+            },
+            "ProduceHifOptionFlag": {
+              "enabled": false
+            },
+            "ProduceHifItemFlag": {
+              "enabled": false
+            }
+          }
+        },
+        {
+          "name": "HIF",
+          "option": [
+            "HIF属性目标",
+            "卡牌流派"
+          ],
+          "pipeline_override": {
+            "ProduceHifDayFlag": {
+              "enabled": true
+            },
+            "ProduceHifExamFlag": {
+              "enabled": true
+            },
+            "ProduceHifPickCardFlag": {
+              "enabled": true
+            },
+            "ProduceCardsFlag": {
+              "enabled": false
+            },
+            "ProduceHifCustomizeFlag": {
+              "enabled": true
+            },
+            "ProduceHifOptionFlag": {
+              "enabled": true
+            },
+            "ProduceHifItemFlag": {
+              "enabled": true
+            }
+          }
         }
       ],
       "label": "$培育难度"
@@ -5233,6 +5300,189 @@
           "option": [
             "自定义歌曲第二属性-Vi-Vo"
           ]
+        }
+      ]
+    },
+    "HIF属性目标": {
+      "type": "select",
+      "default_case": "Da>Vi>Vo",
+      "cases": [
+        {
+          "name": "Vo>Da>Vi",
+          "pipeline_override": {
+            "ProduceHifDayFlag": {
+              "recognition": {
+                "param": {
+                  "custom_recognition_param": {
+                    "combo": "Vo>Da>Vi"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Vo>Vi>Da",
+          "pipeline_override": {
+            "ProduceHifDayFlag": {
+              "recognition": {
+                "param": {
+                  "custom_recognition_param": {
+                    "combo": "Vo>Vi>Da"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Da>Vo>Vi",
+          "pipeline_override": {
+            "ProduceHifDayFlag": {
+              "recognition": {
+                "param": {
+                  "custom_recognition_param": {
+                    "combo": "Da>Vo>Vi"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Da>Vi>Vo",
+          "pipeline_override": {
+            "ProduceHifDayFlag": {
+              "recognition": {
+                "param": {
+                  "custom_recognition_param": {
+                    "combo": "Da>Vi>Vo"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Vi>Vo>Da",
+          "pipeline_override": {
+            "ProduceHifDayFlag": {
+              "recognition": {
+                "param": {
+                  "custom_recognition_param": {
+                    "combo": "Vi>Vo>Da"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Vi>Da>Vo",
+          "pipeline_override": {
+            "ProduceHifDayFlag": {
+              "recognition": {
+                "param": {
+                  "custom_recognition_param": {
+                    "combo": "Vi>Da>Vo"
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "label": "$HIF属性目标",
+      "description": "$HIF属性目标说明"
+    },
+    "卡牌流派": {
+      "type": "select",
+      "label": "$卡牌流派",
+      "default_case": "ロジック·好印象",
+      "cases": [
+        {
+          "name": "センス·好調",
+          "pipeline_override": {
+            "ProduceHifPickCardFlag": {
+              "recognition": {
+                "type": "Custom",
+                "param": {
+                  "custom_recognition": "ProduceHifPickCardFlag",
+                  "custom_recognition_param": "{\"style\": \"sense/goodConditionTurns\"}"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "センス·集中",
+          "pipeline_override": {
+            "ProduceHifPickCardFlag": {
+              "recognition": {
+                "type": "Custom",
+                "param": {
+                  "custom_recognition": "ProduceHifPickCardFlag",
+                  "custom_recognition_param": "{\"style\": \"sense/concentration\"}"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "ロジック·好印象",
+          "pipeline_override": {
+            "ProduceHifPickCardFlag": {
+              "recognition": {
+                "type": "Custom",
+                "param": {
+                  "custom_recognition": "ProduceHifPickCardFlag",
+                  "custom_recognition_param": "{\"style\": \"logic/goodImpressionTurns\"}"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "ロジック·やる気",
+          "pipeline_override": {
+            "ProduceHifPickCardFlag": {
+              "recognition": {
+                "type": "Custom",
+                "param": {
+                  "custom_recognition": "ProduceHifPickCardFlag",
+                  "custom_recognition_param": "{\"style\": \"logic/motivation\"}"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "アノマリー·強気",
+          "pipeline_override": {
+            "ProduceHifPickCardFlag": {
+              "recognition": {
+                "type": "Custom",
+                "param": {
+                  "custom_recognition": "ProduceHifPickCardFlag",
+                  "custom_recognition_param": "{\"style\": \"anomaly/strength\"}"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "アノマリー·全力",
+          "pipeline_override": {
+            "ProduceHifPickCardFlag": {
+              "recognition": {
+                "type": "Custom",
+                "param": {
+                  "custom_recognition": "ProduceHifPickCardFlag",
+                  "custom_recognition_param": "{\"style\": \"anomaly/fullPower\"}"
+                }
+              }
+            }
+          }
         }
       ]
     }
