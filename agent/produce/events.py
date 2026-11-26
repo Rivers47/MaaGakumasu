@@ -644,10 +644,11 @@ class ProduceChooseHIFEventAuto(ProduceChooseEventBase):
         cx, cy = x + w // 2, y + h // 2
         label = f"{choice['kind']}" + (f"·{choice['attr']}" if choice.get("attr") else "")
         try:
-            context.tasker.controller.post_click(cx, cy).wait()
-            time.sleep(self.CLICK_DELAY)
-            context.tasker.controller.post_click(cx, cy).wait()
-            time.sleep(self.ACTION_DELAY)
+            # 连续输入要走 task_control，收到停止请求时不再补第二下
+            if not double_click_running(context.tasker, cx, cy, self.CLICK_DELAY):
+                logger.info("[HIF] 收到停止请求，取消本次日行动点击")
+                return True
+            wait_running(context.tasker, self.ACTION_DELAY)
             hif_data.set_option_done(False)  # 新的一天，选项页可以再触发
         except Exception:  # noqa: BLE001
             logger.exception("[HIF] 点击失败")

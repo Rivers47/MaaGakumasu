@@ -35,10 +35,10 @@ def choose_HIF_option(context: Context, image) -> bool:
     index = int(rows.get(label, 0) or 0) if label else 0
     index = max(0, min(index, len(hif_day.OPTION_SLOTS) - 1))
     cx, cy = (int(round(v * scale)) for v in hif_day.OPTION_SLOTS[index])
-    ok = True
-    for _ in range(2):
-        ok = bool(context.tasker.controller.post_click(cx, cy).wait().status.succeeded) and ok
-        time.sleep(0.5)
+    ok = double_click_running(context.tasker, cx, cy, 0.5)
+    if not ok:
+        logger.info("[HIF] 收到停止请求，取消选项点击")
+        return True
     hif_data.set_option_done(True)
     logger.info(f"[HIF] {label or '选项'} 选第 {index + 1} 行（固定行，不读文字）")
     record_option(context, f"{label or '选项'}选择", f"点击第{index + 1}行（固定行）", image, {}, {},
