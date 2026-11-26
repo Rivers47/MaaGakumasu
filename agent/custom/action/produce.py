@@ -1,7 +1,6 @@
 """MaaFramework 培育动作入口及奖励领取适配。"""
 
 import json
-import time
 
 from utils import logger
 from maa.context import Context
@@ -14,8 +13,18 @@ from produce.options import ProduceKeepDrinkAuto, ProduceChooseWorkAuto, Produce
 from produce.rewards import observe_reward_page
 from produce.sessions import SESSIONS
 from maa.custom_action import CustomAction
-from produce.resources import RecoveryError, UpdateCancelled, configured_updater, icon_resources_status, ensure_resources_ready
+from produce.resources import (
+    BATTLE_RULES_NAME,
+    RecoveryError,
+    UpdateCancelled,
+    data_directory,
+    configured_updater,
+    ensure_resources_ready,
+    produce_resources_status,
+)
 from produce.selection import rules, debug_choice
+from utils.task_control import wait_running, click_running
+from produce.battle_policy import load_battle_rules
 from maa.agent.agent_server import AgentServer
 
 __all__ = [
@@ -29,13 +38,16 @@ __all__ = [
 
 @AgentServer.custom_action("ProduceEditChoice")
 class ProduceEditChoice(CustomAction):
-    """沿用原页面两次强化点击及确认流程，只替换选牌位置。"""
+    """选择调整对象，并为强化补点复用原选牌坐标。"""
 
     def run(self, context, argv):
+        if context.tasker.stopping:
+            return False
         operation = json.loads(argv.custom_action_param)["operation"]
         session = SESSIONS.get(context)
         default = [140, 760] if operation.startswith("strengthen") else [140, 450]
         point = default
+        target = None
         if operation == "strengthen_repeat":
             point = session.pop("strengthen_point", default) if session else default
         else:
@@ -45,7 +57,8 @@ class ProduceEditChoice(CustomAction):
                 image = context.tasker.controller.post_screencap().wait().get()
                 candidates = capture.reward_reader.icons.scan(image, operation, allow_unverified_variant=True)
                 policy = capture.selection
-                policy.observe(c["catalog_id"] for c in candidates)
+                policy.observe_card_list((c.get("catalog_id") for c in candidates),
+                                         (c.get("base_name") for c in candidates if not c.get("catalog_id")))
                 if operation == "delete_copy_exchange":
                     for kind in ("delete", "copy", "exchange"):
                         header = context.run_recognition("ProduceChooseDeleteFlag", image, pipeline_override={
@@ -60,20 +73,27 @@ class ProduceEditChoice(CustomAction):
                 if choice:
                     x, y, w, h = choice["box"]
                     point = [x + w // 2, y + h // 2]
-                # 调整中的卡暂时撤下；其余已确认持有的卡继续用于下一次判断。
-                if operation != "copy":
-                    target = choice or next((c for c in candidates if c["box"][0] <= point[0] < c["box"][0] + c["box"][2]
-                                             and c["box"][1] <= point[1] < c["box"][1] + c["box"][3]), None)
-                    target = target or {}
-                    pending = session.get("shop_pending")
-                    if operation == "strengthen" and pending and pending["operation"] == "strengthen":
-                        pending["upgraded_id"] = policy.upgrades.get(target.get("catalog_id"))
-                    policy.forget_card(target.get("catalog_id"), target.get("base_name"))
+                target = choice or next((c for c in candidates if c["box"][0] <= point[0] < c["box"][0] + c["box"][2]
+                                         and c["box"][1] <= point[1] < c["box"][1] + c["box"][3]), {})
             label = {"strengthen": "强化", "delete": "删除", "exchange": "变换", "copy": "复制"}.get(operation, "卡牌调整")
-            logger.info(f"{label}选择－自动 · {choice['database_name']}，{choice['reason']}" if choice else f"{label}选择－默认 · 第一项")
+            if choice:
+                name = choice.get("display_name") or choice["database_name"]
+                logger.info(f"{label}选择－自动 · {name}，{choice['reason']}")
+            else:
+                logger.info(f"{label}选择－默认 · 第一项")
             if session and operation == "strengthen":
                 session["strengthen_point"] = point
-        return context.tasker.controller.post_click(*point).wait().succeeded
+        clicked = click_running(context.tasker, *point)
+        if clicked and operation != "strengthen_repeat":
+            pending = session.get("shop_pending") if session else None
+            shop_operation = "delete" if operation == "delete_copy_exchange" else operation
+            if pending and pending["operation"] == shop_operation:
+                # 商店选牌和付费是两步；先保存目标，回到货架核实扣款后再更新持牌。
+                target = target or {}
+                pending["edit_target"] = {key: target.get(key) for key in ("catalog_id", "base_name")}
+            elif target is not None:
+                session["pending_card_edit"] = (operation, target.get("catalog_id"), target.get("base_name"))
+        return clicked
 
 
 @AgentServer.custom_action("ProduceSettlementClick")
@@ -89,7 +109,7 @@ class ProduceSettlementClick(CustomAction):
         if not detail or not detail.hit:
             return True
         x, y, width, height = detail.box
-        clicked = controller.post_click(x + width // 2, y + height // 2).wait().succeeded
+        clicked = click_running(context.tasker, x + width // 2, y + height // 2)
         if clicked and argv.node_name == "ProduceGeneration":
             logger.info("结算 · 已点生成")
         return clicked
@@ -101,16 +121,20 @@ class ProduceResourcesReady(CustomAction):
         if produce_fast_mode(context):
             logger.info("快速模式：跳过培育采集、额外识别与报告")
             return not context.tasker.stopping
-        try:
-            rules()
-        except (OSError, ValueError) as exc:
-            logger.error(f"完整模式奖励规则无法加载：{exc}")
-            return False
-        try:
-            ensure_resources_ready(ROOT)
-            icon_resources_status.cache_clear()
-            load_gallery.cache_clear()
-            status = icon_resources_status(ROOT)
+        produce_resources_status.cache_clear()
+        load_gallery.cache_clear()
+        status, database_error = produce_resources_status(ROOT)
+        warning = None
+        if database_error is not None:
+            logger.warning("培育数据库校验未通过：{}", database_error)
+            warning = ("培育数据库不可用。将继续自动培育、OCR、记录和回放。"
+                       "奖励选择、商店、强化及其他图标辅助选牌将使用默认流程。")
+        else:
+            try:
+                rules()
+            except (OSError, ValueError) as exc:
+                logger.error(f"完整模式奖励规则无法加载：{exc}")
+                return False
             labels = {"skill_card": "技能卡", "drink": "饮料", "p_item": "P 道具"}
             missing = [f"{labels[kind]}未安装" if not row["expected"] else
                        f"{labels[kind]}缺失 {row['missing']} 张、校验失败 {row['damaged']} 张"
@@ -118,14 +142,26 @@ class ProduceResourcesReady(CustomAction):
             if missing:
                 operations = {"shop": "商店", "strengthen": "强化", "delete_copy_exchange": "删除／复制／变换", "move_cards": "移动选牌"}
                 degraded = [name for operation, name in operations.items() if not icon_operation_available(status, operation)]
-                logger.warning("完整模式图库未就绪（{}）。{}的图标专用环节按快速模式执行，继续 OCR、记录和回放。"
-                               "可通过“一键培育”的“更新数据库和素材”任务补全图库。",
-                               "，".join(missing), "、".join(degraded))
-            SESSIONS.prepare_reports()
-            return not context.tasker.stopping
-        except Exception as exc:
-            logger.error(f"培育资源不可用，请先执行“更新数据库和素材”：{exc}")
-            return False
+                warning = (f"培育图库未就绪（{'，'.join(missing)}）。"
+                           f"{'、'.join(degraded)}的图标辅助环节将使用默认流程，继续 OCR、记录和回放。")
+        warnings = [warning + "可通过「一键培育」中的「更新数据库和素材」补全资源。"] if warning else []
+        try:
+            load_battle_rules(data_directory(ROOT) / BATTLE_RULES_NAME)
+        except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+            logger.warning(f"完整模式战斗规则无法加载：{exc}")
+            warnings.append(f"战斗规则缺失或无效，本次培育沿用游戏推荐、单张和超时兜底，保留饮料。请从同版本客户端补全 data/{BATTLE_RULES_NAME} 后重新开始任务。")
+        if warnings and not context.tasker.stopping:
+            message = "\n".join(warnings)
+            logger.warning(message)
+            node = "ProduceResourceWarning"
+            context.run_action(node, pipeline_override={node: {"focus": {
+                "Node.ActionNode.Succeeded": {
+                    "content": f"[color:orange]培育资源未就绪[/color]\n{message}",
+                    "display": ["modal"],
+                }
+            }}})
+        SESSIONS.prepare_reports()
+        return not context.tasker.stopping
 
 
 @AgentServer.custom_action("ProduceUpdateResources")
@@ -138,7 +174,7 @@ class ProduceUpdateResources(CustomAction):
             updater = configured_updater(ROOT, stopping=lambda: context.tasker.stopping, log=logger.info, debug=logger.debug)
             updater.update()
             load_gallery.cache_clear()
-            icon_resources_status.cache_clear()
+            produce_resources_status.cache_clear()
             return True
         except UpdateCancelled:
             logger.info("资源更新已取消，下载断点保留在 temp/produce_update")
@@ -178,10 +214,10 @@ class ProduceRewardObserve(CustomAction):
             session["reward_page"] = page
             previous = session.pop("await_reward_transition", None)
             if previous and page and capture.selection:
-                ids = [c["catalog_id"] for c in page["candidates"]]
+                ids = [c.get("catalog_id") for c in page["candidates"]]
                 old = previous["candidates"]
                 if len(ids) != len(old) or any(a and b and a != b for a, b in zip(ids, old)):
-                    capture.selection.acquired(previous["selected"])
+                    capture.selection.acquired(previous["selected"], previous.get("base_name"))
         except Exception:
             logger.exception("奖励候选识别失败，继续按流水线优先级选择")
         return not context.tasker.stopping
@@ -195,6 +231,11 @@ class ProduceRewardConfirm(CustomAction):
         task_id = context.get_task_job().job_id
         session = SESSIONS.get(context) if not produce_fast_mode(context) else None
         choice = (session or {}).get("reward_choice") or SESSIONS.reward_choices.get(task_id)
+        if session and choice and choice.get("policy_node") != "ProduceChooseByRule":
+            page = session.get("reward_page")
+            reason = (page or {}).get("fallback_reason")
+            if reason:
+                choice = {**choice, "fallback_reason": reason}
         action = context.run_action("ProduceRewardReceive", box=argv.box)
         success = bool(action and action.success)
         if success:
@@ -220,9 +261,10 @@ class ProduceRewardConfirm(CustomAction):
                 if x <= px < x + width and y <= py < y + height:
                     candidate = item
                     break
-        if success and candidate and candidate["catalog_id"]:
+        if success and candidate and (candidate.get("catalog_id") or candidate.get("base_name")):
             session["await_reward_transition"] = {
-                "selected": candidate["catalog_id"], "candidates": [c["catalog_id"] for c in page["candidates"]],
+                "selected": candidate.get("catalog_id"), "base_name": candidate.get("base_name"),
+                "candidates": [c.get("catalog_id") for c in page["candidates"]],
             }
         capture = session["capture"]
         if not page["group_id"]:
@@ -247,6 +289,8 @@ class ProduceSkipShowAuto(CustomAction):
 
     def run(self, context: Context, argv: CustomAction.RunArg) -> bool:
         for target_x, target_y in ((1192, 80), (1192, 80), (20, 20)):
+            if context.tasker.stopping:
+                return False
             image = context.tasker.controller.post_screencap().wait().get()
             if image is None or image.size == 0:
                 return False
@@ -257,9 +301,8 @@ class ProduceSkipShowAuto(CustomAction):
 
             x = max(0, min(width - 1, target_x))
             y = max(0, min(height - 1, target_y))
-            if not context.tasker.controller.post_click(x, y).wait().succeeded:
+            if not click_running(context.tasker, x, y) or not wait_running(context.tasker, .3):
                 return False
-            time.sleep(0.3)
 
         return True
 

@@ -1,6 +1,7 @@
 """只读上游图标匹配；所有缩放、遮罩与特征仅驻留内存，不生成模板文件。"""
 
 import json
+import math
 import hashlib
 from pathlib import Path
 from functools import lru_cache
@@ -8,7 +9,9 @@ from functools import lru_cache
 import numpy as np
 from utils.image_io import bgr_image, read_image, resize_image
 
+from .catalog import translated_name
 from .resources import ICON_FOLDERS
+from .state import PRODUCE_FRAME_SIZE, scale_box
 
 ICON_SIZE = 128
 ITEM_KINDS = {"skill_card", "drink", "p_item"}
@@ -67,20 +70,11 @@ def icon_mask(item_kind="skill_card"):
 
 
 def identity_mask(item_kind="skill_card"):
-    """初筛只定位卡名；角标和加号由后续原图差异区域单独核验。"""
-    if item_kind not in ITEM_KINDS:
-        raise ValueError("Unsupported icon kind")
-    y, x = np.ogrid[:ICON_SIZE, :ICON_SIZE]
-    visible = (x >= 5) & (x < 123) & (y >= 5) & (y < 123)
-    if item_kind != "skill_card":
-        return visible
-    visible &= y < 110
-    visible &= ~((x < 52) & (y < 38))
-    visible &= ~((x >= 88) & (y < 44))
-    visible &= ~((x >= 94) & (y >= 44))
-    visible &= ~((x < 44) & (y >= 82))
-    visible &= ~((x >= 80) & (y >= 82))
-    return visible
+    """技能卡用中央插画认卡名，边缘的费用、效果标记和加号留给版本核验。"""
+    if item_kind == "skill_card":
+        y, x = np.ogrid[:ICON_SIZE, :ICON_SIZE]
+        return (x >= 40) & (x < 92) & (y >= 38) & (y < 90)
+    return icon_mask(item_kind)
 
 
 def feature(image, kind):
@@ -110,7 +104,7 @@ def load_gallery(data_directory, idol_id):
             except (OSError, ValueError, RuntimeError):
                 continue
             entries.append({"catalog_id": f"{kind}_{row['id']:04d}", "database_name": row["name"],
-                            "item_kind": kind, "icon_path": path.as_posix()})
+                            "name_zh_cn": translated_name(row), "item_kind": kind, "icon_path": path.as_posix()})
             originals.append(gray(image).astype(np.uint8))
             vectors.append(feature(image, kind))
             pixels.append(normalized(gray(image)[identity_mask(kind)]))
@@ -120,11 +114,12 @@ def load_gallery(data_directory, idol_id):
 
 
 class UpstreamIcons:
-    def __init__(self, directory, idol_id=None, hashes=None, *, icon_resources=None):
+    def __init__(self, directory, idol_id=None, hashes=None, *, icon_resources=None, localized_names=False):
         self.directory = Path(directory).resolve()
         self.idol_id = idol_id
         self.hashes = hashes
         self.icon_resources = icon_resources
+        self.localized_names = localized_names
         self.available_kinds = {kind for kind in ICON_FOLDERS
                                 if icon_resources is None or icon_resources.get(kind, {}).get("complete", False)}
         self._last_scan = None
@@ -202,9 +197,14 @@ class UpstreamIcons:
             if not allow_unverified_variant:
                 return None
             # 名称分数与分差已经通过；只保留卡名，不把初筛版本当成已确认的库条目。
+            translated_bases = {entries[i]["name_zh_cn"].rstrip("+＋") for i in variants if entries[i]["name_zh_cn"]}
             entry = {"database_name": base, "base_name": base, "item_kind": kind,
+                     "name_zh_cn": translated_bases.pop() if len(translated_bases) == 1 else None,
                      "catalog_id": None, "icon_path": None, "variant_verified": False,
                      "status": "base_match_variant_unresolved", "upgrade_status": "unresolved", "upgraded": None}
+        name_zh_cn = entry.pop("name_zh_cn", None)
+        if self.localized_names and name_zh_cn:
+            entry["display_name"] = name_zh_cn
         return {**entry, "similarity": round(score, 4), "catalog_hashes": self.hashes,
                 "query_icon_sha256": hashlib.sha256(crop.tobytes()).hexdigest(), "method": "upstream_icon_variant"}
 
@@ -247,6 +247,77 @@ class UpstreamIcons:
                     hits.append({**match, "box": box})
             self._last_scan = (key, hits)
         return [dict(hit) for hit in self._last_scan[1] if allow_unverified_variant or hit["variant_verified"]]
+
+
+class BattleDrinkReader:
+    """定位战斗圆形瓶位，用圆框内的彩色瓶身与本次会话的饮料图库核对。"""
+
+    def __init__(self, recognize, directory, catalog, icon_resources):
+        self.recognize = recognize
+        self.directory = directory
+        self.catalog = catalog
+        self.ids = []
+        self.vectors = None
+        self.gallery_pending = icon_resources is None or icon_resources.get("drink", {}).get("complete", False)
+        y, x = np.ogrid[:32, :32]
+        self.mask = (x - 15.5) ** 2 + (y - 15.5) ** 2 < 14 ** 2
+
+    def _feature(self, image):
+        return normalized(resize_image(image, 32, 32)[self.mask].ravel())
+
+    def _load_gallery(self):
+        self.gallery_pending = False
+        vectors = []
+        ids = []
+        for catalog_id, (kind, row) in self.catalog.ids.items():
+            if kind != "drink":
+                continue
+            try:
+                icon = read_image(self.directory / "images" / "pDrinks" / f"{row['id']}.png")
+            except (OSError, ValueError, RuntimeError):
+                # 缺失竞争候选时，不能凭残缺图库确认身份。
+                return
+            vectors.append(self._feature(icon))
+            ids.append(catalog_id)
+        if vectors:
+            self.vectors = np.stack(vectors)
+            self.ids = ids
+
+    def _identity(self, crop):
+        if self.gallery_pending:
+            self._load_gallery()
+        if self.vectors is None:
+            return None
+        scores = self.vectors @ self._feature(crop)
+        order = np.argsort(scores)
+        best = order[-1]
+        if scores[best] < .80 or len(order) > 1 and scores[best] - scores[order[-2]] < MATCH_MARGIN:
+            return None
+        catalog_id = self.ids[best]
+        kind, row = self.catalog.ids[catalog_id]
+        return {"catalog_id": catalog_id, "database_name": row["name"], "display_name": self.catalog.display_name(catalog_id),
+                "reference_effect_dsl": self.catalog.dsl(kind, row), "similarity": round(float(scores[best]), 4)}
+
+    def read(self, array, source_size):
+        from maa.pipeline import JTemplateMatch, JRecognitionType
+
+        # 三张模板对应瓶框外观。按实际位置分槽，第四格与前三格共用模板。
+        hits = self.recognize(JRecognitionType.TemplateMatch, JTemplateMatch(
+            template=[f"produce/drink_{i}.png" for i in (1, 2, 3)], roi=[10, 1150, 350, 100],
+            threshold=[.8], green_mask=True,
+        ), array)
+        slots = {}
+        for hit in sorted(hits, key=lambda hit: hit.score, reverse=True):
+            if not math.isfinite(hit.score) or hit.score < .8:
+                continue
+            x, y, w, h = map(int, hit.box)
+            slot = round((x - 27) / 85)
+            if not 0 <= slot < 4 or abs(x - (27 + 85 * slot)) > 5 or abs(y - 1165) > 5 or slot in slots:
+                continue
+            # 去除圆框后，64 像素的内图对应图库中的完整方形图标。
+            identity = self._identity(array[y + 3:y + h - 3, x + 3:x + w - 3])
+            slots[slot] = {"slot": slot + 1, "box": scale_box(hit.box, PRODUCE_FRAME_SIZE, source_size), "identity": identity}
+        return [slots[i] for i in sorted(slots)]
 
 
 def locate_icons(image, region, sizes, operation=None):
@@ -292,16 +363,19 @@ def locate_icons(image, region, sizes, operation=None):
 
 def icons_for_capture(directory, hashes=None, recognize=None, *, icon_resources=None):
     """从当前安装目录读取原始图；不依赖已删除的 detail 或 debug/cache。"""
+    if icon_resources is not None and not any(row.get("complete", False) for row in icon_resources.values()):
+        return None
     root = Path(__file__).resolve().parents[2]
     data = root / "data" if (root / "data").is_dir() else root / "assets/data"
     try:
         manifest = json.loads((Path(directory) / "manifest.json").read_text(encoding="utf-8"))
-        name = manifest.get("metadata", {}).get("bindings", {}).get("configured_idol", {}).get("idol_name", "")
+        bindings = manifest.get("metadata", {}).get("bindings", {})
+        name = bindings.get("configured_idol", {}).get("idol_name", "")
         name = "".join(name.split())
         idol_id = IDOL_NAMES.index(name) + 1 if name in IDOL_NAMES else None
         if hashes is None:
             hashes = {"skill_cards": hashlib.sha256((data / "produce_skill_cards.json").read_bytes()).hexdigest(),
                       "reward_items": hashlib.sha256((data / "produce_reward_items.json").read_bytes()).hexdigest()}
-        return UpstreamIcons(data, idol_id, hashes, icon_resources=icon_resources)
+        return UpstreamIcons(data, idol_id, hashes, icon_resources=icon_resources, localized_names=bindings.get("language") == "zh-CN")
     except (OSError, ValueError, TypeError):
         return None

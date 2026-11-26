@@ -80,8 +80,11 @@ class DecisionCapture:
         self._console_event = None
         self._analysis = None
         self._battle_reader = None
+        self._battle_observer = None
+        self._battle_verifier = None
         self.reward_reader = None
         self.selection = None
+        self.battle_profile = None
         self.shop = None
         self._manifest = {
             "writer_pid": os.getpid(),
@@ -132,7 +135,7 @@ class DecisionCapture:
         """同步分析已完成，不再轮询或等待后台通知。"""
         return event_id == self._console_event
 
-    def start_analysis(self, resource: Path, database: Path, aliases=None, context=None):
+    def start_analysis(self, resource: Path, database: Path, aliases=None, context=None, *, database_ready=True):
         if context is None:
             return
         from .analysis import analyze_stream
@@ -157,7 +160,9 @@ class DecisionCapture:
                 self._console_event = extra["event_id"]
 
         def start_selection(reader):
+            from .resources import BATTLE_RULES_NAME
             from .selection import SelectionPolicy, song_id
+            from .battle_policy import choose_profile, load_battle_rules
 
             bindings = self._manifest["metadata"].get("bindings", {})
             idol = bindings.get("configured_idol", {})
@@ -181,12 +186,28 @@ class DecisionCapture:
             idols_path = database.with_name("idols_cards.json")
             pid = song_id(json.loads(idols_path.read_bytes()), idol.get("idol_name", ""), idol.get("song_name", "")) if idols_path.is_file() else None
             self.selection = SelectionPolicy(reader.catalog, effect, pid, bindings.get("scenario"))
+            difficulty = bindings.get("difficulty") or []
+            skip = bindings.get("node_settings", {}).get("ProduceSkipPreparation", {}).get("enabled", False)
+            if len(difficulty) == 1:
+                try:
+                    config = load_battle_rules(database.with_name(BATTLE_RULES_NAME))
+                    verified_song = pid if bindings.get("idol_selection_enabled") and not skip else None
+                    self.battle_profile = choose_profile(config, verified_song, effect, bindings.get("scenario"), difficulty[0])
+                except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+                    from utils import logger
+                    logger.warning(f"读取战斗规则失败，保留饮料并按原逻辑选牌：{exc}")
             return self.selection
 
         try:
+            def bind_battle(observer, verifier):
+                self._battle_observer = observer
+                self._battle_verifier = verifier
+
             self._analysis = analyze_stream(self.directory, resource, database, aliases,
                                             context=lambda: self.context, emit=notice, icon_resources=self.icon_resources,
+                                            database_ready=database_ready,
                                             battle_reader=lambda reader: setattr(self, "_battle_reader", reader),
+                                            on_battle_observer=bind_battle,
                                             on_reward_reader=lambda reader: setattr(self, "reward_reader", reader),
                                             selection_factory=start_selection if self.event_context else None)
             next(self._analysis)
@@ -194,20 +215,36 @@ class DecisionCapture:
             self._analysis = None
             LOGGER.exception("记录识别初始化失败，继续培育")
 
-    def prepare_battle(self, image, candidates, *, context, battle_id, frame_observed_at_ns):
-        """等待阶段只在手牌与 Buff 连续稳定后执行一次完整读取。"""
-        if self._closed or self._failed or self._analyzing or self._analysis is None or self._battle_reader is None:
-            return False
+    def _read_battle(self, reader, context, *args):
+        if self._closed or self._failed or self._analyzing or self._analysis is None or reader is None:
+            return None
         self.context = context
         self._analyzing = True
         try:
-            prepared = self._battle_reader(image, candidates)
+            return reader(*args)
         except Exception:
-            LOGGER.exception("出牌提前识别失败，继续当前图读取")
-            return False
+            LOGGER.exception("读取战斗画面失败，继续当前任务")
+            return None
         finally:
             self.context = None
             self._analyzing = False
+
+    def read_battle(self, image, candidates=None, *, context):
+        """同步返回当前帧的手牌、战斗状态和饮料，供决策读取。"""
+        observation = self._read_battle(self._battle_observer, context, image, candidates)
+        if observation is not None and self.selection:
+            from .battle_policy import battle_item_conditions
+            observation.update(battle_item_conditions(self.selection))
+            if self.selection.health:
+                observation["max_stamina"] = self.selection.health.get("max")
+        return observation
+
+    def verify_battle_target(self, image, state, target, *, context):
+        return self._read_battle(self._battle_verifier, context, image, state, target)
+
+    def prepare_battle(self, image, candidates, *, context, battle_id, frame_observed_at_ns):
+        """等待阶段只在手牌与 Buff 连续稳定后执行一次完整读取。"""
+        prepared = self._read_battle(self._battle_reader, context, image, candidates)
         if prepared is None:
             return False
         return bool(self.record("battle_read_ahead", image=image, context=context, save_frame=True, battle_id=battle_id,
@@ -243,11 +280,13 @@ class DecisionCapture:
             package_data = ROOT / "data" if (ROOT / "data").is_dir() else ROOT / "assets/data"
             resource = ROOT / "resource/base" if (ROOT / "resource/base").is_dir() else ROOT / "assets/resource/base"
             database = package_data / "produce_skill_cards.json"
-            from .resources import icon_resources_status
-            icon_resources = icon_resources_status(ROOT) if context is not None and metadata.get("entry") != "IdolRoadAuto" else None
+            from .resources import produce_resources_status
+            managed_resources = context is not None and metadata.get("entry") != "IdolRoadAuto"
+            icon_resources, database_error = produce_resources_status(ROOT) if managed_resources else (None, None)
             analysis = None
-            if (session_directory is not None or config.get("match_cards", True)) and database.exists():
-                analysis = {"resource": resource, "database": database, "aliases": package_data / "skill_card_aliases.json", "context": context}
+            if (session_directory is not None or config.get("match_cards", True)) and (managed_resources or database.exists()):
+                analysis = {"resource": resource, "database": database, "aliases": package_data / "skill_card_aliases.json",
+                            "context": context, "database_ready": database_error is None}
             def limit(name, default, minimum):
                 try:
                     return max(minimum, int(config.get(name, default)))
@@ -343,6 +382,8 @@ class DecisionCapture:
                 LOGGER.exception("记录识别收尾失败")
             self._analysis = None
         self._battle_reader = None
+        self._battle_observer = None
+        self._battle_verifier = None
         self._manifest.update(status="closed", stop_reason=reason, ended_at=datetime.now(timezone.utc).isoformat())
         self._save_manifest()
 

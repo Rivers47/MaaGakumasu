@@ -20,6 +20,14 @@ def split_variant(text):
     return base, len(normalized) - len(base)
 
 
+def translated_name(row):
+    """读取数据库确认的汉化名称，补齐强化版缺失的加号。"""
+    name = row.get("name_zh_cn")
+    if name and row.get("upgraded") and not name.endswith(("+", "＋")):
+        return name + "+"
+    return name
+
+
 def name_match_allowed(observed, candidate, confidence, similarity, margin):
     """完整名称共用容错规则；短名称、歧义名称和强化标记仍严格核验。"""
     base, plus = split_variant(observed)
@@ -30,18 +38,19 @@ def name_match_allowed(observed, candidate, confidence, similarity, margin):
 
 
 class SkillCardCatalog:
-    def __init__(self, path: Path, aliases_path=None):
-        raw = path.read_bytes()
-        database = json.loads(raw)
-        self.sha256 = hashlib.sha256(raw).hexdigest()
+    def __init__(self, path: Path | None, aliases_path=None, *, localized_names=False):
+        raw = path.read_bytes() if path is not None else None
+        database = json.loads(raw) if raw is not None else {"source": {}, "cards": []}
+        self.sha256 = hashlib.sha256(raw).hexdigest() if raw is not None else None
         self.source = database["source"]
         self.cards = database["cards"]
+        self.localized_names = localized_names
         self.entries = []
         self.exact_names = set()
         self._upgrade_bases: dict[str, bool] = {}
         self.literal_entries = defaultdict(set)
         aliases = {}
-        if aliases_path and aliases_path.exists():
+        if path is not None and aliases_path and aliases_path.exists():
             aliases = json.loads(aliases_path.read_text(encoding="utf-8-sig"))
         for card in self.cards:
             names = [card["name"], *card.get("aliases", []), *aliases.get(str(card["id"]), [])]
@@ -179,10 +188,14 @@ class SkillCardCatalog:
             database_name=card["name"],
             upgraded=bool(card.get("upgraded")),
             plan=card.get("plan"),
+            type=card.get("type"),
+            rarity=card.get("rarity"),
             available_customizations=card.get("availableCustomizations"),
             reference_effect_dsl={key: card.get(key, "") for key in ("conditions", "cost", "actions", "limit", "effects")},
         )
         result["base_name"] = card["name"].rstrip("+")
+        if self.localized_names and (name := translated_name(card)):
+            result["display_name"] = name
         if plus > 1 or prefix or (allow_overlap and plus == 0):
             reason = "extra_upgrade_markers" if plus > 1 else "upgrade_not_visible_in_overlap"
             result.update(status="base_match_variant_unresolved", unknown_reason=reason, upgrade_status="unresolved", upgraded=None)
@@ -242,6 +255,10 @@ class RewardCatalog:
     @property
     def hashes(self):
         return {"skill_cards": self.skills.sha256, "reward_items": self.item_sha256}
+
+    def display_name(self, catalog_id):
+        _, row = self.ids[catalog_id]
+        return (translated_name(row) if self.skills.localized_names else None) or row["name"]
 
     def _add(self, kind, row, names):
         key = f"{kind}_{row['id']:04d}"
@@ -324,6 +341,8 @@ class RewardCatalog:
                         "database_name": row["name"], "source_id": row["id"], "database_item_id": f"{kind}_{row['id']:04d}",
                         "upgraded": row.get("upgraded", False), "plan": row.get("plan"), "mode": row.get("mode"),
                         "match_method": "exact", "customization": None}
+            if self.skills.localized_names and (name := translated_name(row)):
+                identity["display_name"] = name
         dsl = self.dsl(kind, row)
         available = bool(dsl["actions"] or dsl["effects"]) and identity["status"] == "matched"
         identity.update(**match_evidence, item_kind=kind, catalog_id=f"{kind}_{row['id']:04d}", reference_effect_dsl=dsl,

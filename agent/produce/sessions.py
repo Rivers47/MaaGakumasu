@@ -14,7 +14,7 @@ from maa.context import ContextEventSink
 from maa.event_sink import NotificationType
 
 from .capture import ROOT, DecisionCapture, produce_fast_mode
-from .resources import REWARD_RULES_NAME, data_directory
+from .resources import BATTLE_RULES_NAME, REWARD_RULES_NAME, data_directory, produce_resources_status
 
 # 记录流水线的动作和对应画面。
 ROUTE_NODES = {
@@ -35,13 +35,14 @@ ROUTE_NODES = {
     "ProduceChooseStrengthenFlag": "strengthen",
     "ProduceChooseStrengthenClick": "strengthen",
     "ProduceChooseStrengthen": "strengthen_confirm",
+    "ProduceChooseStrengthenConfirm": "shop_confirm",
     "ProduceChooseDeleteFlag": "delete_copy_exchange",
     "ProduceChooseDeleteClick": "delete_copy_exchange_confirm",
 }
 # 截图只在实际选牌／确认位置保存；奖励和商店使用各自的稳定页面入口。
 ROUTE_SCREENSHOT_NODES = {
     "ProduceChooseStrengthenClick", "ProduceChooseStrengthen", "ProduceChooseDeleteFlag", "ProduceChooseDeleteClick",
-    "ProduceShoppingDeleteConfirm",
+    "ProduceShoppingDeleteConfirm", "ProduceChooseStrengthenConfirm",
 }
 PREPARATION_NODES = {
     "ProduceChooseDifficulty",
@@ -105,6 +106,7 @@ def configured_bindings(context):
         "difficulty": difficulty,
         "scenario": ("HIF" if node("ProduceChooseHIFEventFlag").get("enabled", False)
                      else "NIA" if "ProduceEntryNIA" in entry_names else "初"),
+        "language": node("ProduceLanguage").get("attach", {}).get("language"),
         "idol_level": None,
         "player_level": None,
         "deck": {"cards": None, "complete": False, "source": "visible_observations_only"},
@@ -192,13 +194,17 @@ class ProduceSessions:
         bindings = configured_bindings(context)
         package_data = data_directory(ROOT)
         resource = ROOT / "resource/base" if (ROOT / "resource/base").is_dir() else ROOT / "assets/resource/base"
-        version_files = [
+        database_files = [
             package_data / "produce_skill_cards.json",
             package_data / "produce_reward_items.json",
             package_data / "produce_resources_source.json",
             package_data / "produce_resources_manifest.json",
+        ] if produce_resources_status(ROOT)[1] is None else []
+        version_files = [
+            *database_files,
             package_data / "idols_cards.json",
             package_data / REWARD_RULES_NAME,
+            package_data / BATTLE_RULES_NAME,
             resource / "model/detect/cards.onnx",
             *sorted(Path(__file__).parent.glob("*.py")),
             Path(__file__).with_name("replay.html"),
@@ -305,6 +311,9 @@ class ProduceSessions:
         saved = state.get("reward_selection", {})
         if policy and saved.get("catalog") == policy.catalog.hashes:
             policy.observe(saved["owned"])
+            policy.deck_copies.update(saved.get("deck_copies", {}))
+            policy.deck_families.update(saved.get("deck_families", policy.family_counts(policy.deck_copies)))
+            policy.peak_impression = saved.get("peak_impression", 0)
             policy.item_triggers.update(saved["item_triggers"])
             policy.full_power_seen = saved["full_power_seen"]
         state["timing_basis"] = "gameplay_loop"
@@ -346,6 +355,8 @@ class ProduceSessions:
         if policy:
             session["state"]["reward_selection"] = {
                 "catalog": policy.catalog.hashes, "owned": sorted(policy.owned),
+                "deck_copies": dict(policy.deck_copies),
+                "deck_families": dict(policy.deck_families), "peak_impression": policy.peak_impression,
                 "item_triggers": policy.item_triggers, "full_power_seen": policy.full_power_seen,
             }
         save_json(session["path"], session["state"])
@@ -469,11 +480,15 @@ class ProduceContextSink(ContextEventSink):
                     origin["recognitions"][detail.name] = context.tasker.get_recognition_detail(detail.reco_id)
                 return
             receipt = session.get("await_reward_transition")
+            edit = session.get("confirmed_card_edit")
+            if edit and detail.name in {"ProduceChooseGetFlag", "ProduceChooseStrengthenFlag", "ProduceChooseEventFlag",
+                                        "ProduceChooseNIAEventFlag", "ProduceShoppingFlag", "ProduceCardsFlag", "ProduceKeepDrinkFlag"}:
+                session["capture"].selection.apply_edit(*session.pop("confirmed_card_edit"))
             if receipt and detail.name in {"ProduceKeepDrinkFlag", "ProduceChooseStrengthenFlag",
                                            "ProduceChooseDeleteFlag", "ProduceChooseEventFlag", "ProduceChooseNIAEventFlag",
                                            "ProduceShoppingFlag", "ProduceCardsFlag"}:
                 if session["capture"].selection:
-                    session["capture"].selection.acquired(receipt["selected"])
+                    session["capture"].selection.acquired(receipt["selected"], receipt.get("base_name"))
                 session.pop("await_reward_transition")
             if session and (detail.name in (set(ROUTE_NODES) | PREPARATION_NODES | SETTLEMENT_ENTRIES)
                             or (capture_window(session) and detail.name in SETTLEMENT_NAVIGATION)):
@@ -517,6 +532,7 @@ class ProduceContextSink(ContextEventSink):
             | SETTLEMENT_NAVIGATION
             | {
                 "ProduceShopByRule",
+                "ProduceChooseStrengthenDone",
                 "Produce",
                 "ProduceLoop",
                 "ProduceHomeFlag",
@@ -648,6 +664,8 @@ class ProduceContextSink(ContextEventSink):
                     if capture.shop is not None:
                         return
                 elif name == "ProduceShoppingDrinkFull":
+                    if not session.get("shop_drinks_full"):
+                        logger.info("商店 · 饮料栏已满，跳过其余饮料")
                     session["shop_drinks_full"] = True
                 elif name == "ProduceShoppingBuySale":
                     session.pop("shop_rule_active", None)
@@ -695,13 +713,22 @@ class ProduceContextSink(ContextEventSink):
         session = SESSIONS.get(context)
         if not session:
             return
+        if name in {"ProduceChooseStrengthenDone", "ProduceChooseDeleteClick"} and noti_type == NotificationType.Succeeded:
+            edit = session.pop("pending_card_edit", None)
+            if edit and name == "ProduceChooseStrengthenDone" and edit[0] == "strengthen":
+                session["capture"].selection.apply_edit(*edit)
+            elif edit and name == "ProduceChooseDeleteClick" and edit[0] != "strengthen":
+                session["confirmed_card_edit"] = edit
         if name == "ProduceShopByRule" and noti_type == NotificationType.Succeeded:
             choice = session.pop("shop_choice")
             session["shop_rule_active"] = True
             session.setdefault("shop_used", set()).add(choice["attempt"])
             session["shop_pending"] = choice
+            session["shop_dismiss_clicks"] = 0
             if choice["operation"] == "buy":
-                logger.info(f"商店 · 自动 · {choice['reason']}（{choice['price']} P）")
+                logger.info(f"商店 · 自动 · 拟{choice['reason']}（{choice['price']} P）")
+        if name == "ProduceRuleShopDismiss" and noti_type == NotificationType.Succeeded:
+            session["shop_dismiss_clicks"] = session.get("shop_dismiss_clicks", 0) + 1
         if name == "ProduceCardsFlag" and noti_type == NotificationType.Succeeded:
             # 初/NIA 成功或失败都可能先显示结果，再直接进入回忆生成。
             # 旁路观察原有翻页，直到下一场战斗、路线或奖励。
@@ -711,7 +738,7 @@ class ProduceContextSink(ContextEventSink):
         if name == "ProduceShoppingExit" and noti_type == NotificationType.Succeeded:
             session["capture"].shop = None
             for field in ("shop_used", "shop_rule_active", "shop_drinks_full", "shop_choice", "shop_pending",
-                          "shop_balance", "shop_stop_reason", "shop_shelf_blocked"):
+                          "shop_balance", "shop_stop_reason", "shop_shelf_blocked", "shop_dismiss_clicks", "shop_shelf_visibility"):
                 session.pop(field, None)
         if detail.action_id in session["actions"]:
             decision = session["actions"].pop(detail.action_id)

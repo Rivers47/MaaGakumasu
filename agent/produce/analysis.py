@@ -16,8 +16,19 @@ from importlib.metadata import version
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from produce.state import STANCE_NAMES, STATE_FIELDS, ANOMALY_FIELDS, BattleStateReader
-from utils.image_io import bgr_image, read_image, resize_image
+from produce.icons import BattleDrinkReader
+from produce.state import (
+    STANCE_NAMES,
+    STATE_FIELDS,
+    ANOMALY_FIELDS,
+    PRODUCE_FRAME_SIZE,
+    BattleStateReader,
+    scale_box,
+    lesson_turns,
+    number_field,
+    normalized_image,
+)
+from utils.image_io import read_image
 from produce.catalog import SkillCardCatalog, clean, normalize_name
 from produce.console import RewardConsole, OperationConsole, SettlementConsole, state_lines, hand_summary
 from produce.rewards import RewardReader
@@ -48,14 +59,6 @@ def identity_from_art(result, catalog):
     )
     identity.setdefault("database_name", result.name)
     return identity
-
-
-def normalized_image(image):
-    image = bgr_image(image)
-    height, width = image.shape[:2]
-    if abs(width / height - 720 / 1280) > 0.005:
-        raise ValueError("Unsupported frame aspect ratio; will not rotate")
-    return resize_image(image, 720, 1280)
 
 
 def labeled_value(tokens, labels, pattern):
@@ -285,13 +288,15 @@ class BattleReadAhead:
             for a, b in zip(old, current) for axis in (0, 1)
         ))
 
-    def take(self, candidates):
+    def take(self, candidates, image):
         """沿卡槽顺序更新推荐标记和点击框，直接使用已读取的牌名与状态。"""
         started = time.perf_counter()
         result = self.result
         self.result = None
         prepared_cards = sorted(result["cards"], key=lambda item: item["box"][0])
         result["cards"] = [{**card, **current} for card, current in zip(prepared_cards, self.hand(candidates))]
+        # 喝药后的瓶位可能前移，即使手牌框相同，也使用交付帧的瓶位。
+        self.vision.read_drinks(result, normalized_image(image), image.shape[1::-1])
         result["read_ahead"] = {"event_id": self.event_id, "source_frame_sha256": result.get("source_frame_sha256"),
                                 "handoff_seconds": time.perf_counter() - started}
         return result
@@ -299,9 +304,6 @@ class BattleReadAhead:
     def prepare(self, image, catalog, candidates):
         if self.attempted:
             return None
-        if list(image.shape[:2]) != [1280, 720]:
-            return None
-        array = normalized_image(image)
         reader = getattr(self.vision, "state_reader", None)
         if reader is None:
             return None
@@ -309,9 +311,14 @@ class BattleReadAhead:
             self.previous = None
             self.regions = None
             return None
+        try:
+            array = normalized_image(image)
+        except ValueError:
+            return None
         regions = []
+        source_size = image.shape[1::-1]
         for item in self.hand(candidates):
-            x, y, w, h = map(int, item["box"])
+            x, y, w, h = scale_box(item["box"], source_size, PRODUCE_FRAME_SIZE)
             # 牌名在底部；卡面上方的预测分数属于游戏计算动画。
             top = y + int(h * .86)
             regions.append([x + 4, top, w - 8, y + h - top - 4])
@@ -359,6 +366,7 @@ class OfflineVision:
         self._battle_id = None
         self._battle_layout = None
         self.read_ahead = BattleReadAhead(self)
+        self.drink_reader = None
         self.ocr_requests = 0
         self._template_frame = None
         self._template_results = {}
@@ -481,10 +489,40 @@ class OfflineVision:
                 out[candidate.get("candidate_id")] = result
         return out
 
+    def read_drinks(self, result, array, source_size):
+        """未能观察时返回未知，瓶位读取失败不影响同帧的手牌与状态。"""
+        result["drinks"] = None
+        result.pop("drinks_error", None)
+        if self.drink_reader is None:
+            return
+        try:
+            drinks = self.drink_reader.read(array, source_size)
+            if drinks or result.get("battle_state", {}).get("hud_present"):
+                result["drinks"] = drinks
+        except Exception as exc:
+            result["drinks_error"] = str(exc)
+
+    def verify_battle_target(self, image, state, target):
+        """复读本次操作的回合与目标，角色动画、预测分数和其他状态图标不参与复核。"""
+        array = normalized_image(image)
+        turns = state["fields"]["turns_remaining"]
+        roi = turns["roi"]
+        tokens = self._read_title(array, roi)
+        current = lesson_turns(tokens, roi) if state["layout"] == "lesson" else number_field(tokens, roi, maximum=99)
+        if current["value"] != turns["value"]:
+            return False
+        if "slot" in target:
+            bottles = self.drink_reader.read(array, image.shape[1::-1])
+            return any(b["slot"] == target["slot"] and (b.get("identity") or {}).get("catalog_id") == target["identity"]["catalog_id"]
+                       for b in bottles)
+        title = target["identity"]["normalized_name"]
+        return any(normalize_name(t["text"]) == title and t["confidence"] >= .70 for t in self._read_title(array, target["title_roi"]))
+
     def analyze(self, image, catalog, candidates=None):
         from maa.pipeline import JRecognitionType, JNeuralNetworkDetect
 
         array = normalized_image(image)
+        source_size = image.shape[1::-1]
         if candidates is None:
             detections = self.recognize(
                 JRecognitionType.NeuralNetworkDetect,
@@ -494,29 +532,28 @@ class OfflineVision:
             candidates = [
                 {
                     "candidate_id": f"detection_{i}",
-                    "box": list(item.box),
+                    "box": scale_box(item.box, PRODUCE_FRAME_SIZE, source_size),
                     "label": item.label,
                     "detector_confidence": item.score,
                     "in_hand_region": 840 <= item.box[1] <= 1000,
+                    "available": item.label in ("cards", "suggestions") and 840 <= item.box[1] <= 1000,
                 }
                 for i, item in enumerate(detections)
             ]
         art_results = self._art_identities(array, candidates)
+        hand = [(candidate, scale_box(candidate["box"], source_size, PRODUCE_FRAME_SIZE))
+                for candidate in candidates if candidate.get("in_hand_region")]
         cards = []
-        for candidate in candidates:
-            if not candidate.get("in_hand_region"):
-                continue
-            x, y, width, height = map(int, candidate["box"])
-            # ADB 检测框须与原图缩放一致，Agent 候选框要求图像为 720×1280。
+        for candidate, (x, y, width, height) in hand:
+            # 日志与操作保留原坐标，OCR 按归一化画面裁切。
             left, top = max(0, x), max(0, y + int(height * 0.80))
             right, bottom = min(720, x + width), min(1280, y + height)
             if right <= left or bottom <= top:
                 continue
             roi = (left, top, right - left, bottom - top)
             visible_right = right
-            for neighbor in candidates:
-                nx, ny, nw, nh = neighbor["box"]
-                if neighbor.get("in_hand_region") and nx >= x + width * 0.25 and nw >= width * 0.65 and ny <= (top + bottom) / 2 <= ny + nh:
+            for _, (nx, ny, nw, nh) in hand:
+                if nx >= x + width * 0.25 and nw >= width * 0.65 and ny <= (top + bottom) / 2 <= ny + nh:
                     visible_right = min(visible_right, int(nx))
             overlap = visible_right < right and visible_right - left >= 30
             art = art_results.get(candidate.get("candidate_id"))
@@ -576,20 +613,23 @@ class OfflineVision:
                     self._battle_layout = state["layout"]
             except Exception as exc:
                 result["battle_state"] = {"hud_present": False, "error": str(exc), "fields": {}, "buffs": []}
+        self.read_drinks(result, array, source_size)
         return result
 
 
 def analyze_stream(directory, resource, database, aliases=None, *, context=None, emit=None, icon_resources=None,
-                   battle_reader=None, on_reward_reader=None, selection_factory=None):
+                   battle_reader=None, on_reward_reader=None, selection_factory=None, database_ready=True, on_battle_observer=None):
     directory = directory.resolve()
     capture_manifest = read_json(directory / "manifest.json")
+    bindings = capture_manifest.get("metadata", {}).get("bindings", {})
     if icon_resources is None:
         icon_resources = capture_manifest.get("icon_resources")
-    catalog = SkillCardCatalog(database, aliases)
-    reward_reader = RewardReader(catalog, database.with_name("produce_reward_items.json"), directory, icon_resources=icon_resources)
+    catalog = SkillCardCatalog(database if database_ready else None, aliases, localized_names=bindings.get("language") == "zh-CN")
+    items = database.with_name("produce_reward_items.json") if database_ready else None
+    reward_reader = RewardReader(catalog, items, directory if database_ready else None, icon_resources=icon_resources)
     if on_reward_reader:
         on_reward_reader(reward_reader)
-    policy = selection_factory(reward_reader) if selection_factory else None
+    policy = selection_factory(reward_reader) if database_ready and selection_factory else None
     model_sha = hashlib.sha256((resource / "model/detect/cards.onnx").read_bytes()).hexdigest()
     state_templates = database.with_name("battle_buff_templates.json")
     signature = "current"
@@ -643,12 +683,22 @@ def analyze_stream(directory, resource, database, aliases=None, *, context=None,
 
     action_console = OperationConsole()
     reward_console = RewardConsole()
-    bindings = capture_manifest.get("metadata", {}).get("bindings", {})
     settlement_console = SettlementConsole(bindings)
     exam_tracker = FinalExamTracker(bindings.get("scenario"))
     try:
         save_status()
         vision = OfflineVision(resource, context)
+        vision.drink_reader = BattleDrinkReader(vision.recognize, database.parent, reward_reader.catalog, icon_resources)
+        decision_frame = None
+
+        def observe(image, candidates):
+            nonlocal decision_frame
+            result = vision.analyze(image, catalog, candidates)
+            decision_frame = (image, candidates, result)
+            return result
+
+        if on_battle_observer:
+            on_battle_observer(observe, vision.verify_battle_target)
         if reward_reader.icons:
             reward_reader.icons.recognize = vision.recognize
         vision.state_reader = BattleStateReader(state_templates, vision._read_title, vision.match_buff_templates, resource / "image")
@@ -679,7 +729,13 @@ def analyze_stream(directory, resource, database, aliases=None, *, context=None,
                     vision.set_battle(event["event_id"])
                 elif event["kind"] == "battle_invocation_end":
                     vision.set_battle(None)
+                    decision_frame = None
                 if event["kind"] == "battle_read_ahead":
+                    if vision.read_ahead.result is None:
+                        # 离线重读时没有实时预读回调，只能从保留的这一帧恢复。
+                        if supplied_image is None:
+                            continue
+                        vision.read_ahead.result = vision.analyze(supplied_image, catalog, event.get("candidates"))
                     vision.read_ahead.event_id = event["event_id"]
                     vision.read_ahead.result.update(source_frame_sha256=event["frame"]["sha256"],
                                                    catalog_sha256=catalog.sha256)
@@ -820,10 +876,15 @@ def analyze_stream(directory, resource, database, aliases=None, *, context=None,
                     try:
                         image = supplied_image
                         source_size = event["frame"].get("source_size", [image.shape[1], image.shape[0]])
-                        candidates = event.get("candidates") if source_size == [720, 1280] else None
-                        if (event["kind"] == "decision_before" and event.get("operation") == "play_card"
-                                and vision.read_ahead.result is not None):
-                            result = vision.read_ahead.take(candidates)
+                        candidates = event.get("candidates") if tuple(source_size) == image.shape[1::-1] else None
+                        if (event["kind"] == "decision_before" and decision_frame is not None
+                                and image is decision_frame[0] and candidates == decision_frame[1]):
+                            result = decision_frame[2]
+                            decision_frame = None
+                        elif (candidates and event["kind"] == "decision_before" and event.get("operation") == "play_card"
+                                and vision.read_ahead.result is not None
+                                and vision.read_ahead.same_slots(vision.read_ahead.result["cards"], candidates)):
+                            result = vision.read_ahead.take(candidates, image)
                         else:
                             result = vision.analyze(image, catalog, candidates)
                         result["capture_source_size"] = source_size
@@ -832,17 +893,15 @@ def analyze_stream(directory, resource, database, aliases=None, *, context=None,
                             value = card["identity"]["status"]
                             status[{"matched": "matched", "base_match_variant_unresolved": "variant_unresolved"}.get(value, "unknown")] += 1
                         state = result.get("battle_state", {})
-                        if policy and event["kind"] == "decision_before":
-                            observed = []
-                            for card in result["cards"]:
-                                identity = card["identity"]
-                                if identity.get("card_id"):
-                                    observed.append(identity["card_id"])
-                                elif identity.get("status") == "base_match_variant_unresolved" and identity.get("database_card_id"):
-                                    # 只确定了基础卡：仍作为「已持有」证据交给奖励策略。
-                                    observed.append(identity["database_card_id"])
-                            policy.observe(observed)
-                            policy.full_power_seen |= state.get("stance") == "fullPower"
+                        if policy:
+                            policy.observe_battle(result)
+                            # 卡面认不出强化次数时只确定了基础卡，仍作为「已持有」证据交给奖励策略。
+                            policy.observe(
+                                card["identity"]["database_card_id"]
+                                for card in result["cards"]
+                                if card["identity"].get("status") == "base_match_variant_unresolved"
+                                and card["identity"].get("database_card_id")
+                            )
                         status["state_errors"] += bool(state.get("error") or state.get("errors"))
                         if state.get("hud_present"):
                             status["state_frames"] += 1
@@ -865,6 +924,8 @@ def analyze_stream(directory, resource, database, aliases=None, *, context=None,
                 changes = None
                 console_operation_number = None
                 if event["kind"] == "decision_before":
+                    if policy:
+                        policy.observe_battle(result)
                     if result.get("read_ahead"):
                         reading = result["read_ahead"]
                         notice(f"出牌直接使用提前识别结果｜交付 {reading['handoff_seconds']:.3f}秒", scope="battle_read_ahead")
