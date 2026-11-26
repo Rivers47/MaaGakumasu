@@ -752,8 +752,8 @@
     }
   ],
   "catalog_sha256": {
-    "skill_cards": "8daa60eaea949356d3a565be915d37283f0d0532af8d63279859954bcadf9c4b",
-    "reward_items": "577e1cdabe185b7debc75350ac60bd0a1d0861c367f80cdf06fad12ee6afa22a"
+    "skill_cards": "e10b542a12969e2e4555880e08a0b3437e78ea9e1bce55d266944d6bb6e44165",
+    "reward_items": "53ce3a88dc1b54a5ec7067c97b3c47e39fd3d15ec1963f1b7822d4f2460c7391"
   },
   "p_item_events": {
     "p_item_0001": {
