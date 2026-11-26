@@ -227,12 +227,15 @@ class SelectionPolicy:
         offers = self.roles[key]
         ranked = [NO_MATCH]
         kind = self.catalog.ids[key][0]
+        # HIF 的饮料只能在考试里喝（初以外的剧本都不行），所以"现在体力够不够"没有意义：
+        # 既不该按当前体力否掉扣体力的饮料，也不该因为体力不满就给回复类加权。
+        hif = self.scenario == "HIF"
         health_cost = re.fullmatch(r"stamina-=(\d+)", row.get("cost", ""))
-        if health_cost and self.health and self.health["current"] <= int(health_cost[1]):
+        if health_cost and self.health and not hif and self.health["current"] <= int(health_cost[1]):
             return NO_MATCH
         if kind == "drink":
             hp = re.search(r"fixedStamina-=(\d+)", row["actions"])
-            if hp and (not self.health or self.health["current"] <= int(hp[1])):
+            if hp and not hif and (not self.health or self.health["current"] <= int(hp[1])):
                 return NO_MATCH
             case = rules()["drink_cases"].get(key, {}) if self.snapshot_matches else {}
             needs = case.get("requires")
@@ -250,7 +253,7 @@ class SelectionPolicy:
             )
             if trigger and (not trigger[2] or self.supply.get(RESOURCES.get(trigger[2]), 0) >= int(trigger[3])):
                 offers = face_roles(row, trigger[4] or trigger[5])
-        if kind == "drink" and self.health and self.health["current"] < self.health["max"] and offers.get("heal"):
+        if kind == "drink" and self.health and not hif and self.health["current"] < self.health["max"] and offers.get("heal"):
             ranked.append((77 if self.health["ratio"] < .4 else 36, "回复已损失的体力"))
         if kind == "skill_card" and operation in {"receive", "copy"}:
             for item, count in self.item_triggers.items():

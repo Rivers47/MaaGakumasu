@@ -1,16 +1,16 @@
 {
-  "ProduceHifDayFlag": {
+  "ProduceChooseHIFEventFlag": {
     "enabled": false,
     "recognition": {
       "type": "Custom",
       "param": {
-        "custom_recognition": "ProduceHifDayFlag"
+        "custom_recognition": "ProduceChooseHIFEventGate"
       }
     },
     "action": {
       "type": "Custom",
       "param": {
-        "custom_action": "ProduceHifDayAct"
+        "custom_action": "ProduceChooseHIFEventAuto"
       }
     },
     "pre_delay": 100,
@@ -117,7 +117,7 @@
     "action": {
       "type": "Custom",
       "param": {
-        "custom_action": "ProduceHifOptionAct"
+        "custom_action": "ProduceChooseWorkAuto"
       }
     },
     "pre_delay": 100,

@@ -233,6 +233,32 @@ def combo_targets(build: Mapping, combo: str | None = None) -> dict:
             "targets": targets}
 
 
+# --------------------------------------------------------------------------- 画面状态
+
+
+# 授業 / おでかけ 选项页只需点一次：识别节点在 hif_probe，动作节点在 options，
+# 两边都要看这个标志，所以放在不会有 maa 依赖的纯逻辑层。
+OPTION_DONE = False
+
+
+HIF_NODE = "ProduceChooseHIFEventFlag"
+
+
+def HIF_enabled(context) -> bool:
+    """HIF 模式判定：HIF 事件节点存在且被启用（和 NIA 读取 ProduceChooseNIAEventFlag 的做法一致）。"""
+    data = context.get_node_data(HIF_NODE) or {}
+    return bool(data) and bool(data.get("enabled", False))
+
+
+def option_done() -> bool:
+    return OPTION_DONE
+
+
+def set_option_done(value: bool) -> None:
+    global OPTION_DONE
+    OPTION_DONE = bool(value)
+
+
 # --------------------------------------------------------------------------- 日程同步
 
 

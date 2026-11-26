@@ -163,9 +163,24 @@ class DecisionCapture:
             idol = bindings.get("configured_idol", {})
             settings = bindings.get("node_settings", {}).get("ProduceChooseNIAEventFlag", {})
             params = settings.get("action", {}).get("param", {}).get("custom_action_param", {})
+            effect = params.get("effect", "")
+            if not effect:
+                # HIF 没有偶像卡片选项（effect 由它写进 ProduceChooseNIAEventFlag），
+                # 所以退回用任务选项「卡牌流派」的 style 换算成上游的 profiles 键。
+                hif_node = bindings.get("node_settings", {}).get("ProduceHifPickCardFlag", {})
+                hif_param = (hif_node.get("recognition", {}).get("param", {}) or {}).get("custom_recognition_param")
+                try:
+                    style = json.loads(hif_param or "{}").get("style", "")
+                except (json.JSONDecodeError, TypeError):
+                    style = ""
+                if style:
+                    from .card_priority import effect_for_style
+                    effect = effect_for_style(style)
+                    if effect:
+                        LOGGER.info(f"[HIF] 卡牌流派 {style} → 评分流派 {effect}")
             idols_path = database.with_name("idols_cards.json")
             pid = song_id(json.loads(idols_path.read_bytes()), idol.get("idol_name", ""), idol.get("song_name", "")) if idols_path.is_file() else None
-            self.selection = SelectionPolicy(reader.catalog, params.get("effect", ""), pid, bindings.get("scenario"))
+            self.selection = SelectionPolicy(reader.catalog, effect, pid, bindings.get("scenario"))
             return self.selection
 
         try:

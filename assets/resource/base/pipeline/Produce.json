@@ -841,7 +841,7 @@
       "ProduceExit",
       "ProduceFailedFlag",
       "ProduceGeneration",
-      "[JumpBack]ProduceHifDayFlag",
+      "[JumpBack]ProduceChooseHIFEventFlag",
       "[JumpBack]ProduceHifExamFlag",
       "[JumpBack]ProduceHifCustomizeFlag",
       "[JumpBack]ProduceHifItemFlag",

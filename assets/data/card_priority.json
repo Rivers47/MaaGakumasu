@@ -9,6 +9,8 @@
     "anomaly/fullPower": "アノマリー·全力"
   },
   "_howto": "python tools/card_priority.py --list logic/goodImpressionTurns 列出候选卡；填好后 python tools/card_priority.py --check 校验卡名。",
+  "_default": "logic/goodImpressionTurns",
+  "_note_default": "任务选项没传流派（或传了表里没有的键）时用的兜底流派；目前只有好印象填了梯队。",
   "sense/goodConditionTurns": {
     "label": "センス·好調",
     "tiers": []

@@ -7,11 +7,14 @@ from typing import Any, Dict, List, Optional
 from utils import logger
 from maa.context import Context
 from maa.custom_action import CustomAction
+from maa.custom_recognition import CustomRecognition
 from maa.agent.agent_server import AgentServer
 
 from .state import produce_observation, read_produce_health, read_produce_attributes
 from .console import format_operation, route_detail_rows
 from .sessions import SESSIONS
+from . import hif as hif_data
+from . import hif_day
 
 
 class ProduceChooseEventBase(CustomAction):
@@ -517,3 +520,128 @@ class ProduceChooseNIAEventAuto(ProduceChooseEventBase):
         if event:
             return self._make_event("指导", event)
         return None
+
+
+# --------------------------------------------------------------------------- HIF
+
+
+HIF_NODE = hif_data.HIF_NODE
+HIF_PENDING: dict = {}
+HIF_PLAN_USED = 0
+HIF_LAST_DAY = None
+HIF_LAST_MISS: dict = {}
+HIF_LAST_SKIP: dict = {}
+HIF_LAST_REPORT = None
+
+
+def _hif_param(argv, key: str):
+    raw = getattr(argv, "custom_recognition_param", "") or getattr(argv, "custom_action_param", "") or ""
+    if not str(raw).strip():
+        return None
+    try:
+        value = json.loads(raw)
+    except (json.JSONDecodeError, TypeError):
+        logger.warning(f"[HIF] 参数解析失败：{raw!r}")
+        return None
+    return value.get(key) if isinstance(value, dict) else None
+
+
+@AgentServer.custom_recognition("ProduceChooseHIFEventGate")
+class ProduceChooseHIFEventGate(CustomRecognition):
+    """HIF 日行动画面：读倒计时/属性/卡名，算出这一天该选什么，缓存给动作节点。
+
+    与 初 / NIA 用"属性占比 < 80%"的链条不同，HIF 有明确日程表（hif_schedule.json）
+    和行动队列（hif_build.json 的 plan_order），所以决策在 produce/hif.py 里：
+      1. 倒计时徽章反推第几天；低体力且当天允许休息 → 休む；
+      2. 队列里属于今天的行动（相談／差し入れ／特別指導…）；
+      3. 训练日：有 SP 课就只在 SP 里挑，否则三张里挑 (目标−当前)/目标 最大的。
+    """
+
+    def analyze(self, context: Context, argv: CustomRecognition.AnalyzeArg):
+        try:
+            return self._analyze(context, argv)
+        except Exception:  # noqa: BLE001 - 识别异常要留在自己的日志里
+            logger.exception("[HIF] 日行动识别异常")
+            return None
+
+    def _analyze(self, context: Context, argv: CustomRecognition.AnalyzeArg):
+        global HIF_PLAN_USED, HIF_LAST_DAY, HIF_LAST_REPORT
+
+        image, scale = hif_day.normalized(argv.image)
+        # 日行动画面的判定：左上角徽章区白色占比 ≥ 0.40（亮度会被黑字 6日 拉低，不能用均值）
+        mean, white = hif_day.badge_stats(image)
+        if white < 0.40:
+            now = time.time()
+            if now - HIF_LAST_MISS.get("at", 0.0) > 5.0:
+                HIF_LAST_MISS["at"] = now
+                logger.info(f"[HIF] 跳过：徽章区 亮度={mean:.0f} 白占比={white:.2f}（<0.40 判定为非日行动画面）")
+            return None
+
+        screen = hif_day.read_screen(context, image)
+        screen["scale"] = scale
+        # 更严的判定：倒计时要读出数字、且至少认出一个卡名标签，才算日行动画面。
+        if screen.get("countdown") is None or not any(label.get("kind") for label in screen["labels"]):
+            state = (screen.get("countdown"), tuple(label["text"] for label in screen["labels"]))
+            if state != HIF_LAST_SKIP.get("state"):
+                HIF_LAST_SKIP["state"] = state
+                logger.info("[HIF] 识别不到日行动画面：倒计时=%r 标签=%r（同样的画面不再重复打印）"
+                            % (screen.get("countdown"), [label["text"] for label in screen["labels"]]))
+            return None
+
+        try:
+            choice = hif_day.decide(screen, hif_data.load_schedule(), hif_data.load_build(),
+                                    _hif_param(argv, "combo"), plan_used=HIF_PLAN_USED)
+        except Exception:  # noqa: BLE001 - 数据文件缺失等，先把读数打出来
+            logger.exception("[HIF] 决策失败（数据文件？）")
+            logger.info("[HIF] 原始读数：" + json.dumps(screen, ensure_ascii=False, default=str))
+            return None
+
+        report = hif_day.format_report(screen, choice)
+        if report != HIF_LAST_REPORT:  # 同一帧会反复进识别，只在这天/选择变化时打印
+            HIF_LAST_REPORT = report
+            logger.info("[HIF] " + report)
+            logger.debug("[HIF] 读数：" + json.dumps(screen, ensure_ascii=False, default=str))
+        if not choice or not choice.get("box"):
+            return None
+
+        day = choice.get("day")
+        if day == 1 and HIF_LAST_DAY not in (None, 1):  # 回到第 1 天 = 新一轮培育
+            HIF_PLAN_USED = 0
+            HIF_LAST_DAY = None
+        if day is not None and day == HIF_LAST_DAY:
+            logger.debug(f"[HIF] 第{day}天已行动过，等子流程结束")
+            return None
+        HIF_LAST_DAY = day
+        if choice.get("plan_used") is not None:
+            HIF_PLAN_USED = int(choice["plan_used"])
+
+        HIF_PENDING["choice"] = choice
+        HIF_PENDING["scale"] = scale
+        return CustomRecognition.AnalyzeResult(
+            box=[int(v) for v in choice["box"]], detail={"reason": choice.get("reason"), "day": day},
+        )
+
+
+@AgentServer.custom_action("ProduceChooseHIFEventAuto")
+class ProduceChooseHIFEventAuto(ProduceChooseEventBase):
+    """HIF 日行动执行：点掉识别节点算出的那一步（单击选中 + 再点确认，和现有培育动作一致）。"""
+
+    def run(self, context: Context, argv: CustomAction.RunArg) -> bool:
+        choice = HIF_PENDING.pop("choice", None)
+        scale = float(HIF_PENDING.pop("scale", 1.0) or 1.0)
+        if not choice or not choice.get("box"):
+            return True
+        x, y, w, h = (int(round(float(v) * scale)) for v in choice["box"])
+        cx, cy = x + w // 2, y + h // 2
+        label = f"{choice['kind']}" + (f"·{choice['attr']}" if choice.get("attr") else "")
+        try:
+            context.tasker.controller.post_click(cx, cy).wait()
+            time.sleep(self.CLICK_DELAY)
+            context.tasker.controller.post_click(cx, cy).wait()
+            time.sleep(self.ACTION_DELAY)
+            hif_data.set_option_done(False)  # 新的一天，选项页可以再触发
+        except Exception:  # noqa: BLE001
+            logger.exception("[HIF] 点击失败")
+            return True
+        logger.info(f"[HIF] 执行 {label}（第{choice.get('day')}天）")
+        return True

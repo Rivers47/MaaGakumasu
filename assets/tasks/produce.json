@@ -225,7 +225,7 @@
             "卡牌流派"
           ],
           "pipeline_override": {
-            "ProduceHifDayFlag": {
+            "ProduceChooseHIFEventFlag": {
               "enabled": true
             },
             "ProduceHifExamFlag": {
@@ -235,6 +235,9 @@
               "enabled": true
             },
             "ProduceCardsFlag": {
+              "enabled": false
+            },
+            "ProduceChooseEventFlag": {
               "enabled": false
             },
             "ProduceHifCustomizeFlag": {
@@ -5310,7 +5313,7 @@
         {
           "name": "Vo>Da>Vi",
           "pipeline_override": {
-            "ProduceHifDayFlag": {
+            "ProduceChooseHIFEventFlag": {
               "recognition": {
                 "param": {
                   "custom_recognition_param": {
@@ -5324,7 +5327,7 @@
         {
           "name": "Vo>Vi>Da",
           "pipeline_override": {
-            "ProduceHifDayFlag": {
+            "ProduceChooseHIFEventFlag": {
               "recognition": {
                 "param": {
                   "custom_recognition_param": {
@@ -5338,7 +5341,7 @@
         {
           "name": "Da>Vo>Vi",
           "pipeline_override": {
-            "ProduceHifDayFlag": {
+            "ProduceChooseHIFEventFlag": {
               "recognition": {
                 "param": {
                   "custom_recognition_param": {
@@ -5352,7 +5355,7 @@
         {
           "name": "Da>Vi>Vo",
           "pipeline_override": {
-            "ProduceHifDayFlag": {
+            "ProduceChooseHIFEventFlag": {
               "recognition": {
                 "param": {
                   "custom_recognition_param": {
@@ -5366,7 +5369,7 @@
         {
           "name": "Vi>Vo>Da",
           "pipeline_override": {
-            "ProduceHifDayFlag": {
+            "ProduceChooseHIFEventFlag": {
               "recognition": {
                 "param": {
                   "custom_recognition_param": {
@@ -5380,7 +5383,7 @@
         {
           "name": "Vi>Da>Vo",
           "pipeline_override": {
-            "ProduceHifDayFlag": {
+            "ProduceChooseHIFEventFlag": {
               "recognition": {
                 "param": {
                   "custom_recognition_param": {
@@ -5411,6 +5414,19 @@
                   "custom_recognition_param": "{\"style\": \"sense/goodConditionTurns\"}"
                 }
               }
+            },
+            "ProduceChooseNIAEventFlag": {
+              "action": {
+                "type": "Custom",
+                "param": {
+                  "custom_action": "ProduceChooseNIAEventAuto",
+                  "custom_action_param": {
+                    "effect": "感性·好调",
+                    "first": "Vo",
+                    "second": "Vi"
+                  }
+                }
+              }
             }
           }
         },
@@ -5423,6 +5439,19 @@
                 "param": {
                   "custom_recognition": "ProduceHifPickCardFlag",
                   "custom_recognition_param": "{\"style\": \"sense/concentration\"}"
+                }
+              }
+            },
+            "ProduceChooseNIAEventFlag": {
+              "action": {
+                "type": "Custom",
+                "param": {
+                  "custom_action": "ProduceChooseNIAEventAuto",
+                  "custom_action_param": {
+                    "effect": "感性·集中",
+                    "first": "Vo",
+                    "second": "Vi"
+                  }
                 }
               }
             }
@@ -5439,6 +5468,19 @@
                   "custom_recognition_param": "{\"style\": \"logic/goodImpressionTurns\"}"
                 }
               }
+            },
+            "ProduceChooseNIAEventFlag": {
+              "action": {
+                "type": "Custom",
+                "param": {
+                  "custom_action": "ProduceChooseNIAEventAuto",
+                  "custom_action_param": {
+                    "effect": "理性·好印象",
+                    "first": "Vo",
+                    "second": "Vi"
+                  }
+                }
+              }
             }
           }
         },
@@ -5451,6 +5493,19 @@
                 "param": {
                   "custom_recognition": "ProduceHifPickCardFlag",
                   "custom_recognition_param": "{\"style\": \"logic/motivation\"}"
+                }
+              }
+            },
+            "ProduceChooseNIAEventFlag": {
+              "action": {
+                "type": "Custom",
+                "param": {
+                  "custom_action": "ProduceChooseNIAEventAuto",
+                  "custom_action_param": {
+                    "effect": "理性·干劲",
+                    "first": "Vo",
+                    "second": "Vi"
+                  }
                 }
               }
             }
@@ -5467,6 +5522,19 @@
                   "custom_recognition_param": "{\"style\": \"anomaly/strength\"}"
                 }
               }
+            },
+            "ProduceChooseNIAEventFlag": {
+              "action": {
+                "type": "Custom",
+                "param": {
+                  "custom_action": "ProduceChooseNIAEventAuto",
+                  "custom_action_param": {
+                    "effect": "非凡·强气",
+                    "first": "Vo",
+                    "second": "Vi"
+                  }
+                }
+              }
             }
           }
         },
@@ -5479,6 +5547,19 @@
                 "param": {
                   "custom_recognition": "ProduceHifPickCardFlag",
                   "custom_recognition_param": "{\"style\": \"anomaly/fullPower\"}"
+                }
+              }
+            },
+            "ProduceChooseNIAEventFlag": {
+              "action": {
+                "type": "Custom",
+                "param": {
+                  "custom_action": "ProduceChooseNIAEventAuto",
+                  "custom_action_param": {
+                    "effect": "非凡·全力",
+                    "first": "Vo",
+                    "second": "Vi"
+                  }
                 }
               }
             }

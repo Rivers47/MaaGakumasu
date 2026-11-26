@@ -84,6 +84,25 @@ LABEL_KINDS = {
 }
 
 
+def badge_stats(image) -> tuple[float, float]:
+    """倒计时徽章区域：(平均亮度, 近白像素占比)。
+
+    徽章是白底黑字，平均值会被「6日」这种大号黑字拉低（实测 186~203），
+    而白底占比稳定在 0.60 左右，所以用占比判页更稳。
+    """
+    x, y, w, h = ROI_COUNTDOWN
+    patch = image[y : y + h, x : x + w]
+    if patch.size == 0:
+        return 0.0, 0.0
+    mean = float(0.114 * patch[..., 0].mean() + 0.587 * patch[..., 1].mean() + 0.299 * patch[..., 2].mean())
+    white = float((patch.min(axis=2) > 200).mean())
+    return mean, white
+
+
+def looks_like_day_screen(image) -> bool:
+    return badge_stats(image)[1] >= 0.40
+
+
 def _ocr(context, image, node: str, roi, expected=None) -> list:
     override = {"roi": list(roi)}
     if expected:

@@ -103,7 +103,8 @@ def configured_bindings(context):
         "configured_idol": idol,
         "idol_selection_enabled": idol_node.get("enabled", True),
         "difficulty": difficulty,
-        "scenario": "NIA" if "ProduceEntryNIA" in entry_names else "初",
+        "scenario": ("HIF" if node("ProduceChooseHIFEventFlag").get("enabled", False)
+                     else "NIA" if "ProduceEntryNIA" in entry_names else "初"),
         "idol_level": None,
         "player_level": None,
         "deck": {"cards": None, "complete": False, "source": "visible_observations_only"},
@@ -115,6 +116,8 @@ def configured_bindings(context):
                 "ProduceChooseScenario",
                 "ProduceChooseEventFlag",
                 "ProduceChooseNIAEventFlag",
+                "ProduceChooseHIFEventFlag",
+                "ProduceHifPickCardFlag",
                 "ProduceSkipPreparation",
                 "ProduceEntryFlag",
             )
@@ -527,6 +530,7 @@ class ProduceContextSink(ContextEventSink):
                 "ProduceCardsFlag",
                 "ProduceChooseEventFlag",
                 "ProduceChooseNIAEventFlag",
+                "ProduceChooseHIFEventFlag",
             }
         )
         if detail.name not in watched:

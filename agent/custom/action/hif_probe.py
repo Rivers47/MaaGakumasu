@@ -45,25 +45,6 @@ def save_evidence(image, screen, choice, directory: Path | None = None) -> None:
         logger.debug("[HIF] 存证失败")
 
 
-def badge_stats(image) -> tuple[float, float]:
-    """倒计时徽章区域：(平均亮度, 近白像素占比)。
-
-    徽章是白底黑字，平均值会被「6日」这种大号黑字拉低（实测 186~203），
-    而白底占比稳定在 0.60 左右，所以用占比判页更稳。
-    """
-    x, y, w, h = hif_day.ROI_COUNTDOWN
-    patch = image[y : y + h, x : x + w]
-    if patch.size == 0:
-        return 0.0, 0.0
-    mean = float(0.114 * patch[..., 0].mean() + 0.587 * patch[..., 1].mean() + 0.299 * patch[..., 2].mean())
-    white = float((patch.min(axis=2) > 200).mean())
-    return mean, white
-
-
-def looks_like_day_screen(image) -> bool:
-    return badge_stats(image)[1] >= 0.40
-
-
 @AgentServer.custom_action("ProduceHifDay")
 class ProduceHifDay(CustomAction):
     def run(self, context: Context, argv: CustomAction.RunArg) -> bool:
@@ -88,7 +69,7 @@ class ProduceHifDay(CustomAction):
         try:
             raw = context.tasker.controller.post_screencap().wait().get()
             image, scale = hif_day.normalized(raw)
-            if not looks_like_day_screen(image):
+            if not hif_day.looks_like_day_screen(image):
                 logger.debug("[HIF] 不在日行动画面，跳过")
                 return True
             screen = hif_day.read_screen(context, image)
@@ -228,113 +209,8 @@ class ProduceHifPickProbe(CustomAction):
 # ---------------------------------------------------------------- 正式流程节点
 
 
+# 三选一取卡：识别节点算好候选并缓存，动作节点负责点击
 _PENDING: dict = {}
-# 同一天只行动一次：动作的子流程（支援卡事件等）可能让日画面仍在背后显示，
-# 且已用掉的选项会从卡面上消失，不能据此当成"新的一天"。
-_LAST_DAY: int | None = None
-# 授業/おでかけ 每天只处理一次：选完选项后卡片三选一页面仍带同样的页眉，不能再看成新的选项对话
-_OPTION_DONE = False
-_LAST_SKIP: dict = {}
-_LAST_MISS: dict = {}
-# plan_order 是"队列"（gift 出现 5 次 = 要送 5 次），游标跨帧保留；回到第 1 天视为新的一轮
-_PLAN_USED = 0
-
-
-def _gate_and_read(context, image, combo: str | None = None):
-    """统一入口：不在日行动画面就返回 None，否则返回 (screen, choice)。所有 ROI 基于 720x1280。"""
-    image, scale = hif_day.normalized(image)
-    if not looks_like_day_screen(image):
-        global _LAST_MISS
-        mean, white = badge_stats(image)
-        now = time.time()
-        if now - _LAST_MISS.get("at", 0.0) > 5.0:
-            _LAST_MISS["at"] = now
-            logger.info(
-                f"[HIF] 跳过：徽章区 亮度={mean:.0f} 白占比={white:.2f}（<0.40 判定为非日行动画面）"
-            )
-            save_evidence(image, {"badge_mean": round(mean, 1), "badge_white": round(white, 2)}, None)
-        return None
-    screen = hif_day.read_screen(context, image)
-    screen["scale"] = scale
-    if screen.get("countdown") is None or not any(label.get("kind") for label in screen["labels"]):
-        state = (screen.get("countdown"), tuple(label["text"] for label in screen["labels"]))
-        if state != _LAST_SKIP.get("state"):
-            _LAST_SKIP["state"] = state
-            logger.info(
-                "[HIF] 识别不到日行动画面：倒计时=%r 标签=%r（之后同样的画面不再重复打印）"
-                % (screen.get("countdown"), [label["text"] for label in screen["labels"]])
-            )
-        return None
-    global _PLAN_USED
-    try:
-        choice = hif_day.decide(screen, hif.load_schedule(), hif.load_build(), combo, plan_used=_PLAN_USED)
-    except Exception:  # noqa: BLE001
-        logger.exception("[HIF] 决策失败")
-        return None
-    if choice and choice.get("plan_used") is not None:
-        _PLAN_USED = int(choice["plan_used"])
-    return screen, choice
-
-
-@AgentServer.custom_recognition("ProduceHifDayFlag")
-class ProduceHifDayFlag(CustomRecognition):
-    """日行动画面：算出这一天的选择并缓存给动作节点。"""
-
-    def analyze(self, context: Context, argv: CustomRecognition.AnalyzeArg):
-        try:
-            return self._analyze(context, argv)
-        except Exception:  # noqa: BLE001 - 识别异常要留在我们自己的日志里
-            logger.exception("[HIF] 日行动识别异常")
-            return None
-
-    def _analyze(self, context: Context, argv: CustomRecognition.AnalyzeArg):
-        image = argv.image
-        combo = None
-        raw = getattr(argv, "custom_recognition_param", "") or ""
-        if raw.strip():
-            try:
-                combo = json.loads(raw).get("combo")
-            except Exception:  # noqa: BLE001
-                logger.warning(f"[HIF] 识别参数解析失败：{raw!r}")
-        got = _gate_and_read(context, image, combo)
-        if not got:
-            return None
-        screen, choice = got
-        logger.info("[HIF] " + hif_day.format_report(screen, choice))
-        if not choice or not choice.get("box"):
-            return None
-        global _LAST_DAY
-        if choice.get("day") is not None and choice["day"] == _LAST_DAY:
-            logger.debug(f"[HIF] 第{choice['day']}天已行动过，等子流程结束")
-            return None
-        _LAST_DAY = choice["day"]
-        _PENDING["choice"] = choice
-        _PENDING["screen"] = screen
-        return CustomRecognition.AnalyzeResult(box=[int(v) for v in choice["box"]], detail={"reason": choice.get("reason")})
-
-
-@AgentServer.custom_action("ProduceHifDayAct")
-class ProduceHifDayAct(CustomAction):
-    """点击日行动画面选中的卡（和现有培育动作一样连点两次）。"""
-
-    def run(self, context: Context, argv: CustomAction.RunArg) -> bool:
-        choice = _PENDING.pop("choice", None)
-        screen = _PENDING.pop("screen", None) or {}
-        if not choice or not choice.get("box"):
-            return True
-        try:
-            scale = float(screen.get("scale", 1.0))
-            x, y, w, h = (int(round(float(v) * scale)) for v in choice["box"])
-            context.tasker.controller.post_click(x + w // 2, y + h // 2).wait()
-            time.sleep(CLICK_GAP)
-            context.tasker.controller.post_click(x + w // 2, y + h // 2).wait()
-            global _OPTION_DONE
-            _OPTION_DONE = False
-            logger.info(f"[HIF] 执行 {choice['kind']}" + (f"·{choice['attr']}" if choice.get("attr") else ""))
-        except Exception:  # noqa: BLE001
-            logger.exception("[HIF] 点击失败")
-            return True
-        return True
 
 
 @AgentServer.custom_recognition("ProduceHifItemFlag")
@@ -450,16 +326,55 @@ def _read_pick_cards(image, scale: float = 1.0) -> list[dict]:
     return cards
 
 
-def _style_of(argv) -> str:
-    """任务选项「卡牌流派」通过 custom_recognition_param 传进来：{"style": "logic/goodImpressionTurns"}。"""
-    raw = getattr(argv, "custom_recognition_param", "") or ""
-    if not raw.strip():
+def _param_style(raw) -> str:
+    """从参数里取 style：既可能是 JSON 字符串，也可能已经是 dict。"""
+    if not raw:
+        return ""
+    if isinstance(raw, dict):
+        return str(raw.get("style") or "")
+    text = str(raw).strip()
+    if not text:
         return ""
     try:
-        return str(json.loads(raw).get("style") or "")
+        value = json.loads(text)
     except Exception:  # noqa: BLE001
-        logger.warning(f"[HIF] 卡牌流派参数解析失败：{raw!r}")
         return ""
+    return str(value.get("style") or "") if isinstance(value, dict) else ""
+
+
+def _style_of(argv, context=None) -> str:
+    """任务选项「卡牌流派」的 style 键。
+
+    正常从 custom_recognition_param 传进来（{"style": "logic/goodImpressionTurns"}）；
+    参数没到的话再从节点数据里读一次，避免选项覆盖没生效时静默退化成"全都不在表里"。
+    """
+    for attr in ("custom_recognition_param", "custom_action_param"):
+        style = _param_style(getattr(argv, attr, ""))
+        if style:
+            return style
+    if context is not None:
+        node = getattr(argv, "node_name", "") or ""
+        data = (context.get_node_data(node) or {}) if node else {}
+        param = (data.get("recognition") or {}).get("param") or {}
+        style = _param_style(param.get("custom_recognition_param"))
+        if not style:
+            action = (data.get("action") or {}).get("param") or {}
+            style = _param_style(action.get("custom_action_param"))
+        if style:
+            return style
+    return ""
+
+
+def _resolved_style(context, argv) -> str:
+    """取流派键并落到表里真实存在的键；解析不了就只记日志（不瞎点）。"""
+    style, source = card_priority.resolve_style(_style_of(argv, context))
+    if source == "default":
+        logger.warning(f"[HIF] 取卡流派参数没生效（收到 {_style_of(argv, context)!r}），退回优先表的 _default={style}")
+    elif source == "unknown":
+        logger.warning(f"[HIF] 取卡流派 {_style_of(argv, context)!r} 在优先表里不存在，且没有 _default，取卡只记录不点选")
+    elif style and not card_priority.tiers_filled(style):
+        logger.warning(f"[HIF] 优先表 {style} 还没有填梯队（只用 _default 兜底时请检查任务选项「卡牌流派」）")
+    return style or ""
 
 
 @AgentServer.custom_recognition("ProduceHifPickCardFlag")
@@ -475,7 +390,7 @@ class ProduceHifPickCardFlag(CustomRecognition):
             if not ("スキルカードを選んで" in text or ("受け取る" in buttons and ("再抽選" in buttons or "カード除去" in buttons))):
                 return None
             global _LAST_STYLE
-            style = _style_of(argv)
+            style = _resolved_style(context, argv)
             if style != _LAST_STYLE:
                 _LAST_STYLE = style
                 logger.info(f"[HIF] 取卡流派={style or '未设置'}")
@@ -564,9 +479,8 @@ class ProduceHifExamFlag(CustomRecognition):
 
 @AgentServer.custom_recognition("ProduceHifOptionFlag")
 class ProduceHifOptionFlag(CustomRecognition):
-    """授業 / おでかけ 的选项对话：行位置固定，按配置点对应行，不读选项文字。"""
+    """授業 / おでかけ 的选项对话门禁；实际点击在 produce/options.py 的 HIF 分支里。"""
 
-    # 页眉文字 → 画面种类
     HEADERS = {"授業": "class", "おでかけ": "outing"}
 
     def analyze(self, context: Context, argv: CustomRecognition.AnalyzeArg):
@@ -577,41 +491,17 @@ class ProduceHifOptionFlag(CustomRecognition):
             return None
 
     def _analyze(self, context: Context, argv: CustomRecognition.AnalyzeArg):
-        if _OPTION_DONE:
+        if hif.option_done():
             return None
         image, _ = hif_day.normalized(argv.image)
         header = hif_day.ocr_text(context, image, "HifOcrText", hif_day.ROI_OPTION_HEADER).replace(" ", "")
         kind = next((value for text, value in self.HEADERS.items() if text in header), None)
         if kind is None:
             return None
-        rows = 3
-        option = int((hif.load_build().get("option_rows") or {}).get("授業" if kind == "class" else "おでかけ", 0))
-        option = max(0, min(option, len(hif_day.OPTION_SLOTS) - 1))
-        _PENDING["option"] = {"kind": kind, "option": option}
-        cx, cy = hif_day.OPTION_SLOTS[option]
-        return CustomRecognition.AnalyzeResult(box=[cx - 200, cy - 30, 400, 60], detail={"kind": kind, "option": option, "rows": rows})
-
-
-@AgentServer.custom_action("ProduceHifOptionAct")
-class ProduceHifOptionAct(CustomAction):
-    """按固定行点击选项（单击选中 + 再点确认）。"""
-
-    def run(self, context: Context, argv: CustomAction.RunArg) -> bool:
-        pending = _PENDING.pop("option", None)
-        if not pending:
-            return True
-        try:
-            raw = context.tasker.controller.post_screencap().wait().get()
-            _, scale = hif_day.normalized(raw)
-            cx, cy = hif_day.OPTION_SLOTS[int(pending["option"])]
-            for _ in range(2):
-                context.tasker.controller.post_click(int(cx * scale), int(cy * scale)).wait()
-                time.sleep(CLICK_GAP)
-            global _OPTION_DONE
-            _OPTION_DONE = True
-            label = "授業" if pending["kind"] == "class" else "おでかけ"
-            logger.info(f"[HIF] {label} 选第 {int(pending['option']) + 1} 项（固定行）")
-        except Exception:  # noqa: BLE001
-            logger.exception("[HIF] 选项点击失败")
-        return True
-
+        label = "授業" if kind == "class" else "おでかけ"
+        rows = hif.load_build().get("option_rows") or {}
+        index = max(0, min(int(rows.get(label, 0) or 0), len(hif_day.OPTION_SLOTS) - 1))
+        cx, cy = hif_day.OPTION_SLOTS[index]
+        return CustomRecognition.AnalyzeResult(
+            box=[cx - 200, cy - 30, 400, 60], detail={"kind": kind, "row": index},
+        )

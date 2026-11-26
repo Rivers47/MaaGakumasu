@@ -15,6 +15,35 @@ from .state import produce_observation, read_produce_health, read_produce_attrib
 from .console import log_operation
 from .sessions import SESSIONS
 from .selection import debug_choice
+from . import hif as hif_data
+from . import hif_day
+
+
+HIF_OPTION_HEADERS = (("授業", "授業"), ("おでかけ", "おでかけ"))
+
+
+def choose_HIF_option(context: Context, image) -> bool:
+    """HIF 的 授業 / おでかけ 选项：行位置固定，直接点配置的那一行，不读选项文字。
+
+    实测第三行（授業）与第二行（おでかけ）会追加トラブル牌，所以默认点第一行；
+    行数固定为三行，越界时夹到有效范围。
+    """
+    image, scale = hif_day.normalized(image)
+    header = hif_day.ocr_text(context, image, "HifOcrText", hif_day.ROI_OPTION_HEADER).replace(" ", "")
+    label = next((name for text, name in HIF_OPTION_HEADERS if text in header), None)
+    rows = hif_data.load_build().get("option_rows") or {}
+    index = int(rows.get(label, 0) or 0) if label else 0
+    index = max(0, min(index, len(hif_day.OPTION_SLOTS) - 1))
+    cx, cy = (int(round(v * scale)) for v in hif_day.OPTION_SLOTS[index])
+    ok = True
+    for _ in range(2):
+        ok = bool(context.tasker.controller.post_click(cx, cy).wait().status.succeeded) and ok
+        time.sleep(0.5)
+    hif_data.set_option_done(True)
+    logger.info(f"[HIF] {label or '选项'} 选第 {index + 1} 行（固定行，不读文字）")
+    record_option(context, f"{label or '选项'}选择", f"点击第{index + 1}行（固定行）", image, {}, {},
+                  actual_point=[cx, cy], framework_action_succeeded=ok)
+    return True
 
 
 @AgentServer.custom_action("ProduceChooseWorkAuto")
@@ -37,10 +66,12 @@ class ProduceChooseWorkAuto(CustomAction):
         context: Context,
         argv: CustomAction.RunArg,
     ) -> bool:
+        image = context.tasker.controller.post_screencap().wait().get()
+        if hif_data.HIF_enabled(context):
+            return choose_HIF_option(context, image)
         first_roi = [100, 760]
         second_roi = [100, 880]
         third_roi = [100, 1000]
-        image = context.tasker.controller.post_screencap().wait().get()
         health_data = self._get_health(context, image)
         current = health_data["current"] if health_data else 0
 
